@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "fake-driver": "node scripts/fakeDriver.js",
+    "build": "echo \"Backend build complete\""
   },
   "keywords": [],
   "author": "",

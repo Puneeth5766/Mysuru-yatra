@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import RouteManager from '../components/RouteManager';
 import BusManager from '../components/BusManager';
 import AdminBookings from '../components/AdminBookings';
+import AdminFleetTelemetry from '../components/AdminFleetTelemetry';
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -48,28 +49,38 @@ function AdminDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-8 -mt-16">
-        <div className="flex gap-2 mb-8">
+        <div className="flex gap-2 mb-8 flex-wrap">
           <button 
             onClick={() => setActiveTab('fleet')}
-            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm ${activeTab === 'fleet' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'fleet' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
           >
-            Fleet Management
+            Fleet & Routes
+          </button>
+          <button 
+            onClick={() => setActiveTab('telemetry')}
+            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'telemetry' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+          >
+            📡 Live Telemetry & Trips
           </button>
           <button 
             onClick={() => setActiveTab('bookings')}
-            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm ${activeTab === 'bookings' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'bookings' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
           >
             Ticketing & Reports
           </button>
         </div>
         
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {activeTab === 'fleet' ? (
+          {activeTab === 'fleet' && (
             <>
               <RouteManager token={token} />
               <BusManager token={token} />
             </>
-          ) : (
+          )}
+          {activeTab === 'telemetry' && (
+            <AdminFleetTelemetry token={token} />
+          )}
+          {activeTab === 'bookings' && (
             <AdminBookings token={token} />
           )}
         </div>

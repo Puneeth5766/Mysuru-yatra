@@ -1,0 +1,28 @@
+{
+  "name": "mysore-yatra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mysore Yatra MERN stack transit tracking platform",
+  "scripts": {
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:all": "npm run install:all && npm run build",
+    "start": "node backend/index.js",
+    "dev": "npm --prefix frontend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "seed": "npm --prefix backend run seed",
+    "fake-driver": "npm --prefix backend run fake-driver",
+    "install:all": "npm install --prefix backend && npm install --prefix frontend"
+  },
+  "keywords": [
+    "mern",
+    "transit",
+    "gps",
+    "leaflet",
+    "socketio"
+  ],
+  "author": "",
+  "license": "ISC"
+}
