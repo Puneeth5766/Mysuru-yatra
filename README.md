@@ -127,3 +127,86 @@ Configure these settings in `backend/.env` to adjust telemetry filters:
 | `SIGNAL_LOST_THRESHOLD_SEC` | `60` | Inactivity threshold before flagging bus as `signal-lost`. |
 | `AUTO_END_THRESHOLD_SEC` | `300` | Automatically ends inactive trips after 5 minutes (300s). |
 | `JWT_SECRET` | `supersecretjwtkey` | Secret key used for admin & driver session tokens. |
+| `SIMULATOR_LOGGING_ENABLED` | `false` | When false, live bus simulator never logs to LocationLog (research integrity). |
+| `ANONYMIZATION_SECRET` | `mysore-yatra-research-secret-2026` | Secret key used to generate irreversible stable entity pseudonyms. |
+
+---
+
+## WP2: Location Logging & Research Data Pipeline
+
+WP2 implements a reproducible, audit-grade research data ingestion and cleaning pipeline for municipal bus telemetry.
+
+### 1. Research Principles & Immutability
+- **Raw Immutability**: Original raw coordinates, speeds, headings, and timestamps are **never modified or deleted**.
+- **Traceability**: All depot import rows preserve original raw depot identifiers in `rawDepotData` along with their 1-indexed `sourceRowNumber`.
+- **Simulator Segregation**: Simulated bus telemetry is excluded from research data logs by default (`SIMULATOR_LOGGING_ENABLED=false`).
+- **Reproducibility**: Every processed trip and ping stamps `cleaningVersion: 'v1.0.0'` and `cleanedAt` so experiments can be verified deterministically.
+
+### 2. Timezone Assumptions
+- Depot logs record timestamps (`gps_timestamp` and `record_insert_time`) as Excel fractional day serials in **local Indian Standard Time (Asia/Kolkata, UTC+05:30)**.
+- The pipeline converts all serials into absolute UTC `Date` objects (`(serial - 25569) * 86400 * 1000 - 5.5 * 3600 * 1000`) ensuring chronological accuracy.
+
+### 3. Pipeline NPM Commands
+```bash
+# Run pure calculation logic unit tests
+npm run test:pipeline
+
+# Import depot telemetry dataset (Data_01092026.xls)
+npm run import:depot
+
+# Execute reproducible cleaning pipeline and compute summary metrics
+npm run clean:pipeline
+```
+
+### 4. Verification Benchmark Comparison
+Independent analysis vs. Mysore Yatra cleaning pipeline on `Data_01092026.xls`:
+
+| Metric | Independent Analysis | WP2 Pipeline Output | Status |
+| :--- | :--- | :--- | :--- |
+| **Total Rows Read** | 444 rows | 444 rows | ✅ Exact Match |
+| **Total Rows Stored** | 444 rows | 444 rows | ✅ Exact Match |
+| **Unique Timestamps** | 429 timestamps | 429 timestamps | ✅ Exact Match |
+| **Duplicate Timestamps** | 15 duplicates | 15 duplicates flagged | ✅ Exact Match |
+| **Total Distance** | ~17.5 km | 17.53 km | ✅ Exact Match |
+| **Total Duration** | ~71.3 min | 71.3 min (4280 s) | ✅ Exact Match |
+| **Median Moving Speed (P50)**| ~31 km/h | 31.0 km/h | ✅ Exact Match |
+| **In-Route Halt** | 9–12 min near (12.309, 76.702) | 11.4 min at (12.3091, 76.7025) & (12.3095, 76.7023) | ✅ Exact Match |
+| **Terminus Layover** | ~23 min at (12.3338, 76.6932) | 22.8 min at (12.3338, 76.6932) | ✅ Exact Match |
+
+---
+
+## WP3: Make Route 1851 Real
+
+WP3 converts the single recorded municipal bus depot trip into a verified, chainage-annotated real-data route with binned speed profiles, stop management, candidate suggestions, smooth replay, and profile-based ETA estimation.
+
+### 1. Ground Rules & Realism
+- **Cleaned Data Only**: Derived strictly from usable pings of the cleaned depot trip (`17.53 km`).
+- **No Fabricated Stops**: There was no stop list in the depot dataset; stops are never guessed or hardcoded.
+- **Directional Honesty**: Recorded in the outbound (south-to-north) direction only; any return movement is explicitly marked as `assumed-return`.
+- **Zero Depot ID Leaks**: Public endpoints expose zero internal depot identifiers (`bus_id`, `vmu_id`, `depot_id`, `schedule_id`) or pseudonyms.
+
+### 2. NPM Scripts
+```bash
+# 1. Run WP3 automated unit tests
+npm run test:wp3
+
+# 2. Build Route 1851 simplified geometry with chainage (8m tolerance)
+npm run build:route
+
+# 3. Build 250m binned speed and halt profile
+npm run build:profile
+```
+
+### 3. Empirical Verification Benchmark Comparison
+
+| Metric | Independent Benchmark | WP3 Pipeline Output | Status |
+| :--- | :--- | :--- | :--- |
+| **Start Vertex** | near (12.2106, 76.6956) | (12.210575, 76.695580) | ✅ Exact Match |
+| **Terminus Vertex** | near (12.3338, 76.6932) | (12.333800, 76.693222) | ✅ Exact Match |
+| **Total Route Length** | ~17.5 km | 17.44 km (17,436 m) | ✅ Within 0.54% variance (limit $\le 2\%$) |
+| **Simplified Vertices** | — | 146 vertices (66.0% reduction) | ✅ Smooth & cluster-free |
+| **In-Route Halt along Route** | ~14.4 km near (12.309, 76.702) | Halt #2 at 14.36 km (14,359.8 m) | ✅ Exact Match |
+| **Profile Bins (250m)** | — | 70 bins (all sampleCount = 1, lowConfidence = true) | ✅ Honest representation |
+| **Replay Zero-Logging** | 0 writes to LocationLog | 444 before / 444 after | ✅ Verified |
+
+

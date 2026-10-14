@@ -14,6 +14,12 @@
     "dev:backend": "npm --prefix backend run dev",
     "seed": "npm --prefix backend run seed",
     "fake-driver": "npm --prefix backend run fake-driver",
+    "import:depot": "npm --prefix backend run import:depot",
+    "clean:pipeline": "npm --prefix backend run clean:pipeline",
+    "test:pipeline": "npm --prefix backend run test:pipeline",
+    "test:wp3": "npm --prefix backend run test:wp3",
+    "build:route": "npm --prefix backend run build:route",
+    "build:profile": "npm --prefix backend run build:profile",
     "install:all": "npm install --prefix backend && npm install --prefix frontend"
   },
   "keywords": [
@@ -24,5 +30,8 @@
     "socketio"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
 }

@@ -1,5 +1,6 @@
 const Bus = require('../models/Bus');
 const Trip = require('../models/Trip');
+const LocationLog = require('../models/LocationLog');
 const { BUS_SPEED_KMH } = require('../config/constants');
 const { getDistanceFromLatLonInKm, deg2rad } = require('../utils/etaCalculator');
 const socketService = require('./socketService');
@@ -184,6 +185,39 @@ const tick = async () => {
       };
 
       socketService.broadcastLocationUpdate(payload);
+
+      // Simulator logging is strictly DISABLED by default. Simulated positions are not research data.
+      // If explicitly enabled via environment, mark rows with source "simulated" so they can always be excluded.
+      if (process.env.SIMULATOR_LOGGING_ENABLED === 'true') {
+        try {
+          let simTrip = await Trip.findOne({ bus: bus._id, source: 'simulated', status: 'active' });
+          if (!simTrip) {
+            simTrip = await Trip.create({
+              bus: bus._id,
+              route: bus.assignedRoute._id,
+              source: 'simulated',
+              startTime: timestamp,
+              status: 'active'
+            });
+          }
+          await LocationLog.create({
+            bus: bus._id,
+            route: bus.assignedRoute._id,
+            trip: simTrip._id,
+            latitude: newLocation.latitude,
+            longitude: newLocation.longitude,
+            speed: BUS_SPEED_KMH,
+            heading: bearing,
+            accuracy: 5,
+            altitude: 700,
+            deviceTimestamp: timestamp,
+            serverReceiveTime: timestamp,
+            source: 'simulated'
+          });
+        } catch (logErr) {
+          console.warn('[Simulator Log Warning]:', logErr.message);
+        }
+      }
     }
   } catch (error) {
     console.error('[Simulator Error]:', error);

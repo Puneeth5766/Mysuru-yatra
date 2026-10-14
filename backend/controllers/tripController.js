@@ -183,9 +183,11 @@ exports.getAdminTrips = async (req, res) => {
       .limit(100);
 
     const formattedTrips = trips.map(t => {
-      const start = new Date(t.startTime).getTime();
-      const end = t.endTime ? new Date(t.endTime).getTime() : (t.lastPingTime ? new Date(t.lastPingTime).getTime() : Date.now());
-      const durationSeconds = Math.max(0, Math.round((end - start) / 1000));
+      const startTime = t.startTime ? new Date(t.startTime) : new Date();
+      const startMs = !isNaN(startTime.getTime()) ? startTime.getTime() : Date.now();
+      const endTime = t.endTime ? new Date(t.endTime) : (t.lastPingTime ? new Date(t.lastPingTime) : null);
+      const endMs = (endTime && !isNaN(endTime.getTime())) ? endTime.getTime() : Date.now();
+      const durationSeconds = Math.max(0, Math.round((endMs - startMs) / 1000));
 
       return {
         _id: t._id,
@@ -193,11 +195,11 @@ exports.getAdminTrips = async (req, res) => {
         route: t.route ? { id: t.route._id, name: t.route.name } : null,
         startTime: t.startTime,
         endTime: t.endTime,
-        status: t.status,
-        source: t.source,
-        pingCount: t.pingCount,
-        durationSeconds,
-        durationFormatted: `${Math.floor(durationSeconds / 60)}m ${durationSeconds % 60}s`,
+        status: t.status || 'ended',
+        source: t.source || 'driver-phone',
+        pingCount: t.pingCount || 0,
+        durationSeconds: isNaN(durationSeconds) ? 0 : durationSeconds,
+        durationFormatted: `${Math.floor((isNaN(durationSeconds) ? 0 : durationSeconds) / 60)}m ${(isNaN(durationSeconds) ? 0 : durationSeconds) % 60}s`,
         lastPingTime: t.lastPingTime
       };
     });

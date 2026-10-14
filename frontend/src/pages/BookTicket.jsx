@@ -108,35 +108,51 @@ export default function BookTicket() {
                 required
               >
                 <option value="">Select a route</option>
-                {routes.map(r => <option key={r._id} value={r._id}>{r.name} ({r.startPoint} - {r.endPoint})</option>)}
+                {routes.map(r => (
+                  <option key={r._id} value={r._id}>
+                    {r.displayName || r.name} {r.dataSource === 'real-depot' ? (r.stopsPending ? '— (Stops Pending)' : '— Real Depot Route') : `(${r.startPoint} - ${r.endPoint})`}
+                  </option>
+                ))}
               </select>
             </div>
+
+            {selectedRoute?.dataSource === 'real-depot' && selectedRoute?.stopsPending && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl mb-6 text-sm flex items-start gap-3">
+                <span className="text-xl">🚏</span>
+                <div>
+                  <strong className="block font-bold">Stops are being added for this route</strong>
+                  <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+                    This route is built from real bus depot GPS records. Passenger booking will open once verified stops are confirmed by operations.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-5 mb-5">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">Boarding Stop</label>
                 <select 
-                  className="w-full bg-white border border-gray-300 rounded-md p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full bg-white border border-gray-300 rounded-md p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-gray-100 disabled:text-gray-400 cursor-pointer"
                   value={boardingStop}
                   onChange={e => { setBoardingStop(e.target.value); setDestinationStop(''); }}
-                  disabled={!selectedRouteId}
+                  disabled={!selectedRouteId || (selectedRoute?.dataSource === 'real-depot' && selectedRoute?.stopsPending)}
                   required
                 >
-                  <option value="">Select boarding</option>
-                  {stops.slice(0, -1).map(s => <option key={s._id} value={s.name}>{s.name}</option>)}
+                  <option value="">{selectedRoute?.stopsPending ? 'Stops pending' : 'Select boarding'}</option>
+                  {stops.slice(0, -1).map((s, i) => <option key={s.id || s._id || i} value={s.name}>{s.name}</option>)}
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">Destination Stop</label>
                 <select 
-                  className="w-full bg-white border border-gray-300 rounded-md p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full bg-white border border-gray-300 rounded-md p-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500 disabled:bg-gray-100 disabled:text-gray-400 cursor-pointer"
                   value={destinationStop}
                   onChange={e => setDestinationStop(e.target.value)}
-                  disabled={!boardingStop}
+                  disabled={!boardingStop || (selectedRoute?.dataSource === 'real-depot' && selectedRoute?.stopsPending)}
                   required
                 >
-                  <option value="">Select destination</option>
-                  {validDestinationStops.map(s => <option key={s._id} value={s.name}>{s.name}</option>)}
+                  <option value="">{selectedRoute?.stopsPending ? 'Stops pending' : 'Select destination'}</option>
+                  {validDestinationStops.map((s, i) => <option key={s.id || s._id || i} value={s.name}>{s.name}</option>)}
                 </select>
               </div>
             </div>
@@ -174,9 +190,22 @@ export default function BookTicket() {
               </div>
             </div>
 
-            <button type="submit" className="w-full bg-orange-600 text-white font-bold py-3.5 rounded-lg hover:bg-orange-700 transition-colors text-lg">
-              Confirm Ticket
-            </button>
+            {selectedRoute?.dataSource === 'real-depot' && selectedRoute?.stopsPending ? (
+              <button
+                type="button"
+                disabled
+                className="w-full bg-gray-200 text-gray-500 font-bold py-3.5 rounded-lg text-base cursor-not-allowed"
+              >
+                Booking Unavailable — Stops Are Being Added
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="w-full bg-orange-600 text-white font-bold py-3.5 rounded-lg hover:bg-orange-700 transition-colors text-lg cursor-pointer shadow-sm"
+              >
+                Confirm Ticket
+              </button>
+            )}
           </form>
         </div>
       </div>

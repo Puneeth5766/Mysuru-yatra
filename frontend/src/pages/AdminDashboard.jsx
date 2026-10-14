@@ -4,6 +4,37 @@ import RouteManager from '../components/RouteManager';
 import BusManager from '../components/BusManager';
 import AdminBookings from '../components/AdminBookings';
 import AdminFleetTelemetry from '../components/AdminFleetTelemetry';
+import AdminReplayPanel from '../components/AdminReplayPanel';
+
+class TabErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error("Dashboard tab render error:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center text-red-700">
+          <p className="font-bold text-base mb-1">Failed to display this view</p>
+          <p className="text-xs text-red-600 mb-4">{this.state.error?.message || 'Unknown render error'}</p>
+          <button
+            onClick={() => this.setState({ hasError: false, error: null })}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700 transition-colors cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -70,20 +101,27 @@ function AdminDashboard() {
           </button>
         </div>
         
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <TabErrorBoundary key={activeTab}>
           {activeTab === 'fleet' && (
-            <>
-              <RouteManager token={token} />
-              <BusManager token={token} />
-            </>
+            <div className="space-y-8">
+              <AdminReplayPanel token={token} />
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                <RouteManager token={token} />
+                <BusManager token={token} />
+              </div>
+            </div>
           )}
           {activeTab === 'telemetry' && (
-            <AdminFleetTelemetry token={token} />
+            <div className="w-full">
+              <AdminFleetTelemetry token={token} />
+            </div>
           )}
           {activeTab === 'bookings' && (
-            <AdminBookings token={token} />
+            <div className="w-full">
+              <AdminBookings token={token} />
+            </div>
           )}
-        </div>
+        </TabErrorBoundary>
       </div>
     </div>
   );

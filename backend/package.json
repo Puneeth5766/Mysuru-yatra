@@ -8,6 +8,13 @@
     "dev": "nodemon index.js",
     "seed": "node seed.js",
     "fake-driver": "node scripts/fakeDriver.js",
+    "import:depot": "node scripts/importDepotData.js",
+    "clean:pipeline": "node scripts/cleanPipeline.js",
+    "test:pipeline": "node --test tests/pipeline.test.js",
+    "test:wp3": "node --test tests/wp3.test.js",
+    "test:wp3:e2e": "node --test tests/wp3_frontend_e2e.test.js",
+    "build:route": "node scripts/buildRouteGeometry.js",
+    "build:profile": "node scripts/buildRouteProfile.js",
     "build": "echo \"Backend build complete\""
   },
   "keywords": [],
@@ -21,7 +28,8 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.10.1",
     "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
