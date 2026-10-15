@@ -126,9 +126,15 @@ function MapController({ flyTarget }) {
   const map = useMap();
 
   useEffect(() => {
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 150);
+    // Invalidate map size multiple times to ensure full render even if flex layout reflows
+    const t1 = setTimeout(() => map.invalidateSize(), 100);
+    const t2 = setTimeout(() => map.invalidateSize(), 350);
+    const t3 = setTimeout(() => map.invalidateSize(), 800);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
   }, [map]);
 
   useEffect(() => {
@@ -423,31 +429,31 @@ export default function PassengerMap() {
   const mysuruCenter = [12.3086, 76.6531]; // Centered at City Bus Stand (CBS)
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-slate-950 font-sans overflow-hidden relative">
+    <div className="flex flex-col md:flex-row h-screen w-full bg-white font-sans overflow-hidden relative text-gray-900">
       {/* Reconnecting Socket Notification Banner */}
       {!socketConnected && (
-        <div className="absolute top-4 right-4 z-[2000] bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-full shadow-lg flex items-center gap-2 animate-pulse">
-          <span className="w-2 h-2 rounded-full bg-slate-950"></span>
+        <div className="absolute top-4 right-4 z-[2000] bg-amber-500 text-white font-bold text-xs px-4 py-2 rounded-full shadow-lg flex items-center gap-2 animate-pulse">
+          <span className="w-2 h-2 rounded-full bg-white"></span>
           Reconnecting to live telemetry...
         </div>
       )}
 
       {/* Location Toast Notification */}
       {locationNotice && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[2500] bg-slate-900/90 text-amber-300 border border-amber-500/40 text-xs px-4 py-2 rounded-xl shadow-xl flex items-center gap-2 backdrop-blur-md animate-in fade-in slide-in-from-top-3">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[2500] bg-white/95 text-amber-900 border border-amber-300 text-xs px-4 py-2 rounded-xl shadow-xl flex items-center gap-2 backdrop-blur-md animate-in fade-in slide-in-from-top-3">
           <span>📍</span>
           <span>{locationNotice}</span>
-          <button onClick={() => setLocationNotice(null)} className="ml-2 text-slate-400 hover:text-white">✕</button>
+          <button onClick={() => setLocationNotice(null)} className="ml-2 text-gray-400 hover:text-gray-700 cursor-pointer">✕</button>
         </div>
       )}
 
       {/* Desktop Sidebar (Hidden on small mobile screens) */}
-      <div className="hidden md:flex w-84 lg:w-92 bg-slate-900 border-r border-slate-800 flex-col z-[1000] shadow-2xl relative text-slate-200">
-        <div className="p-5 border-b border-slate-800 bg-slate-950/70 relative">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600"></div>
+      <div className="hidden md:flex w-84 lg:w-92 bg-white border-r border-orange-200 flex-col z-[1000] shadow-xl relative text-gray-800">
+        <div className="p-5 border-b border-orange-200 bg-white/95 relative jali-pattern">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
 
           <div className="flex items-center justify-between gap-3 mb-4 mt-1 relative z-10">
-            <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-44 h-auto object-contain drop-shadow-sm brightness-110" />
+            <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-44 h-auto object-contain drop-shadow-xs" />
             <LanguageToggle />
           </div>
 
@@ -455,41 +461,41 @@ export default function PassengerMap() {
           <button
             onClick={handleFindNearestStop}
             disabled={isLocating}
-            className="w-full mb-3 py-2.5 px-4 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full mb-3 py-2.5 px-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <span>{isLocating ? '⏳' : '📍'}</span>
             <span>{isLocating ? t('locating') : t('find_nearest_stop')}</span>
           </button>
 
-          <nav className="flex flex-col gap-2.5 text-xs font-semibold text-slate-300 mt-2 relative z-10">
-            <button className="text-amber-400 text-left flex items-center gap-2 cursor-pointer font-bold bg-amber-500/10 px-3 py-2 rounded-lg border border-amber-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span> {t('nav_map')}
+          <nav className="flex flex-col gap-1.5 text-xs font-semibold text-gray-700 mt-2 relative z-10">
+            <button className="text-orange-600 text-left flex items-center gap-2 cursor-pointer font-bold bg-orange-50 px-3 py-2 rounded-lg border border-orange-200 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> {t('nav_map')}
             </button>
-            <button onClick={() => navigate('/routes')} className="hover:text-amber-400 hover:bg-slate-800 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer">
+            <button onClick={() => navigate('/routes')} className="hover:text-orange-600 hover:bg-orange-50/60 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-gray-600">
               <span className="w-1.5 h-1.5 rounded-full bg-transparent"></span> {t('nav_routes')}
             </button>
-            <button onClick={() => navigate('/book')} className="hover:text-amber-400 hover:bg-slate-800 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer">
+            <button onClick={() => navigate('/book')} className="hover:text-orange-600 hover:bg-orange-50/60 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-gray-600">
               <span className="w-1.5 h-1.5 rounded-full bg-transparent"></span> {t('nav_book')}
             </button>
-            <button onClick={() => navigate('/my-booking')} className="hover:text-amber-400 hover:bg-slate-800 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer">
+            <button onClick={() => navigate('/my-booking')} className="hover:text-orange-600 hover:bg-orange-50/60 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-gray-600">
               <span className="w-1.5 h-1.5 rounded-full bg-transparent"></span> {t('nav_my_booking')}
             </button>
-            <button onClick={() => navigate('/validate')} className="text-orange-300 bg-orange-950/40 hover:bg-orange-900/50 border border-orange-500/30 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-xs font-bold">
+            <button onClick={() => navigate('/validate')} className="text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-xs font-bold">
               <span>🎟️</span> {t('nav_validate')}
             </button>
-            <button onClick={() => navigate('/admin/login')} className="text-slate-400 hover:text-amber-400 hover:bg-slate-800 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-xs font-semibold">
+            <button onClick={() => navigate('/admin/login')} className="text-gray-500 hover:text-orange-600 hover:bg-orange-50/60 text-left flex items-center gap-2 px-3 py-2 rounded-lg transition-colors cursor-pointer text-xs font-semibold">
               <span>🛡️</span> {t('nav_operator')}
             </button>
           </nav>
         </div>
 
-        <div className="p-5 flex-1 overflow-y-auto space-y-4">
+        <div className="p-5 flex-1 overflow-y-auto space-y-4 bg-gray-50/60 jali-pattern">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
               {language === 'kn' ? 'ಮಾರ್ಗ ಆಯ್ಕೆಮಾಡಿ' : 'Display Route'}
             </label>
             <select
-              className="w-full bg-slate-800 border border-slate-700 text-slate-100 p-2.5 rounded-xl text-xs focus:outline-hidden focus:border-amber-500 cursor-pointer font-medium"
+              className="w-full bg-white border border-gray-300 text-gray-900 p-2.5 rounded-xl text-xs focus:outline-hidden focus:border-orange-500 focus:ring-1 focus:ring-orange-500 shadow-2xs cursor-pointer font-medium"
               value={selectedRouteId}
               onChange={(e) => setSelectedRouteId(e.target.value)}
             >
@@ -504,9 +510,9 @@ export default function PassengerMap() {
             </select>
           </div>
 
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-400 pt-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-gray-600 pt-1">
             <span>{language === 'kn' ? 'ಸಂಚಾರದಲ್ಲಿರುವ ಬಸ್‌ಗಳು' : 'Vehicles in Service'}</span>
-            <span className="font-mono font-bold text-amber-400 bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">
+            <span className="font-mono font-bold text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-md border border-orange-200">
               {filteredBuses.length} active
             </span>
           </div>
@@ -517,20 +523,20 @@ export default function PassengerMap() {
               <div
                 key={b._id}
                 onClick={() => setFlyTarget([b.currentLocation.latitude, b.currentLocation.longitude])}
-                className="p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-750 cursor-pointer transition flex items-center justify-between text-xs"
+                className="p-2.5 rounded-xl bg-white hover:bg-amber-50/50 border border-gray-200 hover:border-orange-300 hover:shadow-xs cursor-pointer transition flex items-center justify-between text-xs"
               >
                 <div>
-                  <div className="font-mono font-bold text-slate-100 flex items-center gap-1.5">
+                  <div className="font-mono font-bold text-gray-900 flex items-center gap-1.5">
                     <span>🚌</span>
                     <span>{b.busNumber}</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate max-w-[170px]">
+                  <div className="text-[10px] text-gray-500 truncate max-w-[170px]">
                     {b.assignedRoute?.displayName || b.assignedRoute?.name || 'Corridor Route'}
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono font-bold text-amber-400">{b.currentLocation?.speed || 0} km/h</span>
-                  <div className="text-[9px] text-slate-500">{formatTimeAgo(b.currentLocation?.updatedAt)}</div>
+                  <span className="font-mono font-bold text-orange-600">{b.currentLocation?.speed || 0} km/h</span>
+                  <div className="text-[9px] text-gray-400">{formatTimeAgo(b.currentLocation?.updatedAt)}</div>
                 </div>
               </div>
             ))}
@@ -538,24 +544,24 @@ export default function PassengerMap() {
 
           {/* PWA Install Banner inside sidebar */}
           {showInstallBanner && deferredPrompt && (
-            <div className="p-3.5 bg-gradient-to-br from-amber-950/60 to-orange-950/40 border border-amber-500/30 rounded-xl space-y-2 text-xs">
-              <div className="flex items-center gap-2 text-amber-300 font-bold">
+            <div className="p-3.5 bg-gradient-to-br from-amber-50 to-orange-50 border border-orange-200 rounded-xl space-y-2 text-xs shadow-2xs">
+              <div className="flex items-center gap-2 text-orange-800 font-bold">
                 <span>📲</span>
                 <span>{t('install_app')}</span>
               </div>
-              <p className="text-[11px] text-slate-300 leading-tight">
+              <p className="text-[11px] text-gray-600 leading-tight">
                 {t('install_app_desc')}
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   onClick={handleInstallPWA}
-                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs transition cursor-pointer"
+                  className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs"
                 >
                   {t('install_now')}
                 </button>
                 <button
                   onClick={() => setShowInstallBanner(false)}
-                  className="px-2 py-1 text-slate-400 hover:text-white text-xs cursor-pointer"
+                  className="px-2 py-1 text-gray-500 hover:text-gray-800 text-xs cursor-pointer"
                 >
                   {t('install_later')}
                 </button>
@@ -565,10 +571,10 @@ export default function PassengerMap() {
         </div>
 
         {/* Operator & Driver Portal Footer */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/90 flex items-center justify-between text-xs shrink-0">
+        <div className="p-3 border-t border-orange-200 bg-white flex items-center justify-between text-xs shrink-0">
           <button
             onClick={() => navigate('/admin/login')}
-            className="flex items-center gap-2 text-slate-300 hover:text-amber-400 font-semibold transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-800 border border-slate-800 hover:border-slate-700 cursor-pointer"
+            className="flex items-center gap-2 text-gray-700 hover:text-orange-600 font-semibold transition-colors px-2.5 py-1.5 rounded-lg hover:bg-orange-50 border border-gray-200 hover:border-orange-200 cursor-pointer shadow-2xs"
             title="Depot Operations / Operator Login"
           >
             <span>🛡️</span>
@@ -576,7 +582,7 @@ export default function PassengerMap() {
           </button>
           <button
             onClick={() => navigate('/driver')}
-            className="flex items-center gap-1.5 text-slate-400 hover:text-slate-200 font-medium transition-colors px-2 py-1.5 rounded-lg hover:bg-slate-800 text-[11px] cursor-pointer"
+            className="flex items-center gap-1.5 text-gray-500 hover:text-gray-800 font-medium transition-colors px-2 py-1.5 rounded-lg hover:bg-gray-100 text-[11px] cursor-pointer"
             title="Driver GPS Console"
           >
             <span>🚖</span>
@@ -586,25 +592,26 @@ export default function PassengerMap() {
       </div>
 
       {/* Main Map View Area */}
-      <div className="flex-1 flex flex-col h-full relative overflow-hidden">
+      <div className="flex-1 flex flex-col h-full relative overflow-hidden bg-gray-100">
         {/* Mobile Top Header */}
-        <div className="md:hidden bg-slate-900 border-b border-slate-800 p-3 z-30 flex items-center justify-between gap-2 shadow-md">
-          <div className="flex items-center gap-2">
-            <img src="/Mysuru(1).png" alt="Mysore Yatra" className="h-7 w-auto object-contain brightness-110" />
+        <div className="md:hidden bg-white border-b border-orange-200 p-3 z-30 flex items-center justify-between gap-2 shadow-xs relative jali-pattern">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
+          <div className="flex items-center gap-2 relative z-10">
+            <img src="/Mysuru(1).png" alt="Mysore Yatra" className="h-7 w-auto object-contain" />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 relative z-10">
             <LanguageToggle compact={true} />
             <button
               onClick={handleFindNearestStop}
               disabled={isLocating}
-              className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg flex items-center gap-1 shadow-sm cursor-pointer"
+              className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-xs cursor-pointer"
             >
               <span>{isLocating ? '⏳' : '📍'}</span>
               <span>{language === 'kn' ? 'ನಿಲ್ದಾಣ' : 'Stop'}</span>
             </button>
             <button
               onClick={() => navigate('/admin/login')}
-              className="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-2 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               title="Operator Login"
             >
               <span>🛡️</span>
@@ -625,7 +632,7 @@ export default function PassengerMap() {
             <button
               onClick={handleFindNearestStop}
               disabled={isLocating}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 bg-slate-900/90 hover:bg-slate-900 text-amber-400 border border-slate-700/80 rounded-xl shadow-lg backdrop-blur-md text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
+              className="hidden sm:flex items-center gap-2 px-4 py-2.5 bg-white/95 hover:bg-white text-orange-600 border border-gray-200 hover:border-orange-300 rounded-xl shadow-lg backdrop-blur-md text-xs font-bold transition active:scale-95 cursor-pointer shrink-0"
               title={t('find_nearest_stop')}
             >
               <span>{isLocating ? '⏳' : '📍'}</span>
@@ -653,17 +660,19 @@ export default function PassengerMap() {
         </div>
 
         {/* Map Container */}
-        <div className="flex-1 w-full h-full relative">
+        <div className="flex-1 w-full h-full min-h-0 relative">
           <MapContainer
             center={mysuruCenter}
             zoom={13}
             scrollWheelZoom={true}
+            style={{ height: '100%', width: '100%' }}
             className="w-full h-full z-10"
             zoomControl={false}
           >
             <TileLayer
-              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
             />
 
             <MapController flyTarget={flyTarget} />
@@ -766,7 +775,7 @@ export default function PassengerMap() {
                                   route: route
                                 });
                               }}
-                              className="mt-2.5 w-full py-1.5 px-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1"
+                              className="mt-2.5 w-full py-1.5 px-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1 shadow-xs"
                             >
                               <span>🚏</span>
                               <span>{t('next_bus_at_stop')}</span>
@@ -804,21 +813,21 @@ export default function PassengerMap() {
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <strong className="text-sm font-mono font-bold text-slate-900">{bus.busNumber}</strong>
                         {isReplay ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-900 rounded-full">
+                          <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-900 rounded-full border border-orange-200">
                             📼 Recorded
                           </span>
                         ) : isLive ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 bg-green-100 text-green-800 rounded-full">
+                          <span className="text-[10px] font-bold px-2 py-0.5 bg-green-100 text-green-800 rounded-full border border-green-200">
                             ● Live GPS
                           </span>
                         ) : (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full border border-slate-200">
                             🤖 Demo
                           </span>
                         )}
                       </div>
 
-                      <div className="text-xs text-amber-600 font-bold mb-1">
+                      <div className="text-xs text-orange-600 font-bold mb-1">
                         {bus.assignedRoute?.displayName || bus.assignedRoute?.name || 'Corridor'}
                       </div>
 
@@ -833,28 +842,31 @@ export default function PassengerMap() {
           </MapContainer>
 
           {/* Map Legend (Bottom Right on Desktop) */}
-          <div className="hidden sm:block absolute bottom-6 right-6 z-[1000] bg-slate-900/90 backdrop-blur-md border border-slate-750 rounded-xl p-3 shadow-xl max-w-xs text-xs space-y-1.5 text-slate-300">
-            <div className="flex items-center justify-between font-bold text-white border-b border-slate-750 pb-1">
-              <span>Map Legend</span>
+          <div className="hidden sm:block absolute bottom-6 right-6 z-[1000] bg-white/95 backdrop-blur-md border border-gray-200 rounded-xl p-3.5 shadow-xl max-w-xs text-xs space-y-1.5 text-gray-700">
+            <div className="flex items-center justify-between font-bold text-gray-900 border-b border-gray-100 pb-1.5">
+              <span className="flex items-center gap-1.5">
+                <span>🗺️</span>
+                <span>Map Legend</span>
+              </span>
               <button
                 onClick={() => setAboutDataOpen(true)}
-                className="text-[11px] text-amber-400 hover:underline cursor-pointer"
+                className="text-[11px] text-orange-600 hover:text-orange-700 font-semibold hover:underline cursor-pointer"
               >
                 ℹ️ About data
               </button>
             </div>
-            <div className="space-y-1 text-[11px]">
+            <div className="space-y-1 text-[11px] pt-0.5">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
-                <span><strong>Live GPS</strong>: Driver phone</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-green-600 shadow-2xs"></span>
+                <span><strong className="text-gray-900">Live GPS</strong>: Driver phone</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-600"></span>
-                <span><strong>Recorded trip</strong>: 1 Sep 2026 depot trip</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-600 shadow-2xs"></span>
+                <span><strong className="text-gray-900">Recorded trip</strong>: 1 Sep 2026 depot trip</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-                <span><strong>Demo bus</strong>: Simulated schedule</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-2xs"></span>
+                <span><strong className="text-gray-900">Demo bus</strong>: Simulated schedule</span>
               </div>
             </div>
           </div>
@@ -870,24 +882,24 @@ export default function PassengerMap() {
         )}
 
         {/* Mobile Bottom Navigation Bar (< md) */}
-        <div className="md:hidden bg-slate-900 border-t border-slate-800 p-2 z-30 flex items-center justify-around text-[11px] font-semibold text-slate-400">
-          <button className="flex flex-col items-center text-amber-400">
+        <div className="md:hidden bg-white/98 backdrop-blur-md border-t border-orange-200 p-2 z-30 flex items-center justify-around text-[11px] font-semibold text-gray-500 shadow-lg">
+          <button className="flex flex-col items-center text-orange-600 font-bold">
             <span className="text-base">🗺️</span>
             <span>{t('nav_map')}</span>
           </button>
-          <button onClick={() => navigate('/routes')} className="flex flex-col items-center hover:text-white">
+          <button onClick={() => navigate('/routes')} className="flex flex-col items-center hover:text-orange-600">
             <span className="text-base">🛣️</span>
             <span>{t('nav_routes')}</span>
           </button>
-          <button onClick={() => navigate('/book')} className="flex flex-col items-center hover:text-white">
+          <button onClick={() => navigate('/book')} className="flex flex-col items-center hover:text-orange-600">
             <span className="text-base">🎟️</span>
             <span>{t('nav_book')}</span>
           </button>
-          <button onClick={() => navigate('/my-booking')} className="flex flex-col items-center hover:text-white">
+          <button onClick={() => navigate('/my-booking')} className="flex flex-col items-center hover:text-orange-600">
             <span className="text-base">🎫</span>
             <span>{t('nav_my_booking')}</span>
           </button>
-          <button onClick={() => navigate('/validate')} className="flex flex-col items-center hover:text-white">
+          <button onClick={() => navigate('/validate')} className="flex flex-col items-center hover:text-orange-600">
             <span className="text-base">⚡</span>
             <span>{t('nav_validate')}</span>
           </button>
@@ -895,24 +907,25 @@ export default function PassengerMap() {
 
         {/* About Data Research Modal */}
         {aboutDataOpen && (
-          <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center z-[3000] p-4">
-            <div className="bg-slate-900 border border-slate-750 text-slate-200 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-750 pb-3">
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
+          <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs flex items-center justify-center z-[3000] p-4">
+            <div className="bg-white border border-gray-200 text-gray-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
                   <span>📊</span> About Mysore Yatra Data
                 </h3>
-                <button onClick={() => setAboutDataOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button onClick={() => setAboutDataOpen(false)} className="text-gray-400 hover:text-gray-700 cursor-pointer">✕</button>
               </div>
 
               <div className="text-xs space-y-3 leading-relaxed max-h-[65vh] overflow-y-auto">
-                <div className="bg-amber-950/30 p-3.5 rounded-xl border border-amber-500/30 space-y-1.5">
-                  <strong className="text-amber-300 block font-bold">
+                <div className="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 space-y-1.5">
+                  <strong className="text-orange-900 block font-bold">
                     WP4 & WP7 Passenger Experience & Calibrated Adaptive ETA:
                   </strong>
-                  <p className="text-slate-300">
+                  <p className="text-gray-700">
                     Municipal depot logs show that delays come from stop dwell times and intersection halts, not slow driving. Mysore buses maintain 28–31 km/h moving velocity. The ETA engine uses calibrated segments and adapts live with measured speed.
                   </p>
-                  <p className="text-[11px] text-amber-400">
+                  <p className="text-[11px] text-orange-800 font-medium">
                     Bilingual support in Kannada (ಕನ್ನಡ) & English allows local Mysuru commuters to easily navigate corridors, discover nearest stops, and inspect live arrival countdowns.
                   </p>
                 </div>
@@ -920,7 +933,7 @@ export default function PassengerMap() {
 
               <button
                 onClick={() => setAboutDataOpen(false)}
-                className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition cursor-pointer"
+                className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-sm"
               >
                 Close
               </button>

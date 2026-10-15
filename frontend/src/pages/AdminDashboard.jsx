@@ -103,6 +103,15 @@ function AdminDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 font-bold px-3 py-1.5 text-xs rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+              title="Open Live Mysuru Transit Map"
+            >
+              <span>🗺️</span>
+              <span>Live Mysuru Map</span>
+            </button>
             <LanguageToggle compact={true} />
             <button 
               type="button"
@@ -119,6 +128,16 @@ function AdminDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 relative z-10">
         {/* TAB NAVIGATION */}
         <div className="flex gap-1.5 sm:gap-2 mb-6 flex-wrap items-center">
+          <button 
+            type="button"
+            onClick={() => setActiveTab('map')}
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'map' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
+            }`}
+          >
+            <span>🗺️</span>
+            <span>Live Map</span>
+          </button>
           <button 
             type="button"
             onClick={() => setActiveTab('fleet')}
@@ -202,6 +221,38 @@ function AdminDashboard() {
         </div>
         
         <TabErrorBoundary key={activeTab}>
+          {/* TAB 0: LIVE MYSURU MAP */}
+          {activeTab === 'map' && (
+            <div className="w-full bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden flex flex-col h-[750px]">
+              <div className="p-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">🗺️</span>
+                  <div>
+                    <h2 className="text-sm font-bold text-gray-900">Live Mysuru Transit & Fleet Map</h2>
+                    <p className="text-xs text-gray-500">Real-time bus tracking, routes, CBS depot, and passenger stops across Mysuru</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/')}
+                    className="px-3.5 py-1.5 bg-mysore-gold hover:bg-amber-400 text-gray-950 font-bold text-xs rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer active:scale-95"
+                  >
+                    <span>↗</span>
+                    <span>Open Fullscreen Map</span>
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 w-full h-full relative">
+                <iframe
+                  src="/"
+                  title="Live Mysuru Map"
+                  className="w-full h-full border-0"
+                />
+              </div>
+            </div>
+          )}
+
           {/* TAB 1: FLEET OPERATIONS DASHBOARD */}
           {activeTab === 'fleet' && (
             <div className="w-full">

@@ -12,8 +12,8 @@
 }
 
 .jali-pattern {
-  background-image: radial-gradient(rgba(249, 115, 22, 0.05) 20%, transparent 20%),
-                    radial-gradient(rgba(249, 115, 22, 0.05) 20%, transparent 20%);
+  background-image: radial-gradient(rgba(249, 115, 22, 0.12) 20%, transparent 20%),
+                    radial-gradient(rgba(249, 115, 22, 0.12) 20%, transparent 20%);
   background-color: transparent;
   background-position: 0 0, 10px 10px;
   background-size: 20px 20px;
@@ -26,6 +26,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: #f9fafb; /* Light gray base */
   color: #111827; /* Dark gray text */
+}
+
+/* Ensure Leaflet map container always fills its parent */
+.leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  background-color: #f1f5f9 !important;
 }
 
 /* Custom transit-style leaflet popups */

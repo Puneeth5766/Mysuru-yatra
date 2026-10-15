@@ -605,20 +605,20 @@ export default function AdminStopEditor({ routeId, token, onClose, onRouteUpdate
           
           {/* MAP VIEW */}
           <div className="flex-1 h-full min-h-[350px] relative z-0">
-            {polylineCoords.length > 0 ? (
-              <MapContainer
-                center={polylineCoords[0] || [12.2958, 76.6394]}
-                zoom={13}
-                style={{ height: '100%', width: '100%', position: 'absolute', top: 0, left: 0 }}
-              >
-                <TileLayer
-                  attribution='&copy; OpenStreetMap'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <MapBoundsFitter polylineCoords={polylineCoords} />
-                <MapClickHandler onMapClick={handleMapClick} />
+            <MapContainer
+              center={polylineCoords[0] || (stops[0]?.location ? [stops[0].location.latitude, stops[0].location.longitude] : [12.3086, 76.6531])}
+              zoom={13}
+              style={{ height: '100%', width: '100%', position: 'absolute', top: 0, left: 0 }}
+            >
+              <TileLayer
+                attribution='&copy; OpenStreetMap'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <MapBoundsFitter polylineCoords={polylineCoords} />
+              <MapClickHandler onMapClick={handleMapClick} />
 
-                {/* Real Route Polyline */}
+              {/* Real Route Polyline */}
+              {polylineCoords.length > 0 && (
                 <Polyline
                   positions={polylineCoords}
                   pathOptions={{
@@ -627,6 +627,7 @@ export default function AdminStopEditor({ routeId, token, onClose, onRouteUpdate
                     opacity: 0.85
                   }}
                 />
+              )}
 
                 {/* Confirmed Stops */}
                 {stops.map((s, idx) => {
@@ -729,11 +730,6 @@ export default function AdminStopEditor({ routeId, token, onClose, onRouteUpdate
                   </Marker>
                 ))}
               </MapContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-gray-400">
-                Loading route map...
-              </div>
-            )}
 
             {/* Suggestions Toggle Overlay */}
             <div className="absolute top-4 right-4 z-[1000] bg-white/95 backdrop-blur-xs border border-gray-200 rounded-xl p-3 shadow-md max-w-xs">

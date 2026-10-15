@@ -46,20 +46,26 @@ export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
     switch (severity) {
       case 'critical':
         return {
-          bg: 'bg-rose-950/80 border-rose-600/60 text-rose-200',
+          bg: 'bg-rose-50/95 border-rose-300 text-rose-950 shadow-md',
           badge: 'bg-rose-600 text-white',
+          titleColor: 'text-rose-950',
+          descColor: 'text-rose-900',
           icon: '🚨'
         };
       case 'warning':
         return {
-          bg: 'bg-amber-950/80 border-amber-600/60 text-amber-200',
-          badge: 'bg-amber-600 text-slate-950 font-bold',
+          bg: 'bg-amber-50/95 border-amber-300 text-amber-950 shadow-md',
+          badge: 'bg-amber-500 text-slate-950 font-black',
+          titleColor: 'text-amber-950',
+          descColor: 'text-amber-900',
           icon: '⚠️'
         };
       default:
         return {
-          bg: 'bg-sky-950/80 border-sky-600/60 text-sky-200',
+          bg: 'bg-sky-50/95 border-sky-300 text-sky-950 shadow-md',
           badge: 'bg-sky-600 text-white',
+          titleColor: 'text-sky-950',
+          descColor: 'text-sky-900',
           icon: 'ℹ️'
         };
     }
@@ -71,33 +77,33 @@ export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
 
   return (
     <>
-      <div className={`mx-3 sm:mx-6 my-2 p-2.5 sm:p-3 rounded-xl border backdrop-blur-md shadow-lg transition-all duration-300 flex items-center justify-between gap-3 text-xs sm:text-sm z-30 ${style.bg}`}>
+      <div className={`mx-3 sm:mx-6 my-2 p-2.5 sm:p-3 rounded-xl border backdrop-blur-md shadow-md transition-all duration-300 flex items-center justify-between gap-3 text-xs sm:text-sm z-30 ${style.bg}`}>
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           <span className="text-base sm:text-lg shrink-0">{style.icon}</span>
           <span className={`px-2 py-0.5 rounded text-[10px] font-black tracking-wide uppercase shrink-0 ${style.badge}`}>
             {currentAlert.severity}
           </span>
           <div className="truncate flex-1">
-            <span className="font-bold text-white mr-1.5">{displayTitle}:</span>
-            <span className="opacity-90">{displayDesc}</span>
+            <span className={`font-bold mr-1.5 ${style.titleColor}`}>{displayTitle}:</span>
+            <span className={`${style.descColor} font-medium`}>{displayDesc}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setSelectedAlert(currentAlert)}
-            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded text-xs font-semibold transition cursor-pointer"
+            className="px-2.5 py-1 bg-white/90 hover:bg-white text-gray-800 border border-gray-200/80 rounded text-xs font-bold transition cursor-pointer shadow-2xs"
           >
             {t('view_details')}
           </button>
           {alerts.length > 1 && (
-            <span className="text-[10px] opacity-70 px-1 hidden sm:inline">
+            <span className="text-[10px] opacity-70 px-1 hidden sm:inline font-mono">
               {currentIndex + 1}/{alerts.length}
             </span>
           )}
           <button
             onClick={() => setIsDismissed(true)}
-            className="p-1 hover:bg-white/10 rounded text-slate-400 hover:text-white transition cursor-pointer"
+            className="p-1 hover:bg-black/5 rounded text-gray-500 hover:text-gray-800 transition cursor-pointer"
             title="Dismiss"
           >
             ✕
@@ -107,41 +113,41 @@ export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
 
       {/* Alert Details Modal */}
       {selectedAlert && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 max-w-md w-full rounded-2xl p-5 shadow-2xl relative text-slate-100 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4">
+        <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 max-w-md w-full rounded-2xl p-5 shadow-2xl relative text-gray-800 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{getSeverityStyle(selectedAlert.severity).icon}</span>
                 <div>
-                  <h3 className="font-bold text-lg text-white">
+                  <h3 className="font-bold text-lg text-gray-900">
                     {(language === 'kn' && selectedAlert.titleKn) ? selectedAlert.titleKn : selectedAlert.title}
                   </h3>
-                  <span className="text-xs text-slate-400 uppercase tracking-wider">
+                  <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
                     {selectedAlert.category.replace('_', ' ')} • {t('service_alerts')}
                   </span>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedAlert(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg text-lg cursor-pointer"
+                className="text-gray-400 hover:text-gray-700 p-1 rounded-lg text-lg cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-sm leading-relaxed mb-4">
-              <p className="text-slate-200">
+            <div className="bg-amber-50/50 p-4 rounded-xl border border-amber-200 text-sm leading-relaxed mb-4">
+              <p className="text-gray-800">
                 {(language === 'kn' && selectedAlert.descriptionKn) ? selectedAlert.descriptionKn : selectedAlert.description}
               </p>
               {language === 'kn' && selectedAlert.description && (
-                <p className="text-xs text-slate-400 mt-2 pt-2 border-t border-slate-800">
-                  <strong className="text-slate-500">English:</strong> {selectedAlert.description}
+                <p className="text-xs text-gray-500 mt-2 pt-2 border-t border-amber-200">
+                  <strong className="text-gray-600">English:</strong> {selectedAlert.description}
                 </p>
               )}
             </div>
 
             {selectedAlert.route && (
-              <div className="text-xs text-slate-400 mb-4 bg-slate-800/40 p-2.5 rounded-lg flex items-center gap-2">
+              <div className="text-xs text-gray-600 mb-4 bg-gray-50 p-2.5 rounded-lg border border-gray-200 flex items-center gap-2">
                 <span>🚌</span>
                 <span>
                   <strong>Applicable Route:</strong> {selectedAlert.route.displayName || selectedAlert.route.name}
@@ -149,11 +155,11 @@ export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
               </div>
             )}
 
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-100">
               <span>Posted: {new Date(selectedAlert.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               <button
                 onClick={() => setSelectedAlert(null)}
-                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-lg transition cursor-pointer"
+                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg transition cursor-pointer shadow-xs"
               >
                 {t('close')}
               </button>

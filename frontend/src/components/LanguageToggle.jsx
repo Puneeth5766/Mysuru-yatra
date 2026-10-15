@@ -9,10 +9,10 @@ export default function LanguageToggle({ className = '', compact = false }) {
       <button
         onClick={toggleLanguage}
         title={language === 'en' ? 'ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಿ' : 'Switch to English'}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 shadow-xs cursor-pointer ${
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 shadow-2xs cursor-pointer ${
           language === 'kn'
-            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-            : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-750'
+            ? 'bg-orange-100 text-orange-900 border-orange-300 hover:bg-orange-200'
+            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
         } ${className}`}
       >
         <span className="text-sm">🌐</span>
@@ -25,14 +25,14 @@ export default function LanguageToggle({ className = '', compact = false }) {
     <button
       onClick={toggleLanguage}
       title={language === 'en' ? 'ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಿ' : 'Switch to English'}
-      className={`group relative inline-flex items-center p-1 rounded-full bg-slate-900 border border-slate-700/80 hover:border-amber-500/50 transition-all duration-300 cursor-pointer shadow-md ${className}`}
+      className={`group relative inline-flex items-center p-1 rounded-full bg-white border border-orange-200 hover:border-orange-400 transition-all duration-300 cursor-pointer shadow-xs ${className}`}
     >
       <div className="flex items-center gap-1 text-xs font-bold">
         <span
           className={`px-2.5 py-1 rounded-full transition-all duration-200 flex items-center gap-1 ${
             language === 'en'
-              ? 'bg-amber-500 text-slate-950 shadow-sm font-extrabold'
-              : 'text-slate-400 group-hover:text-slate-200'
+              ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-xs font-extrabold'
+              : 'text-gray-500 group-hover:text-gray-800'
           }`}
         >
           <span>EN</span>
@@ -40,8 +40,8 @@ export default function LanguageToggle({ className = '', compact = false }) {
         <span
           className={`px-2.5 py-1 rounded-full transition-all duration-200 flex items-center gap-1 ${
             language === 'kn'
-              ? 'bg-amber-500 text-slate-950 shadow-sm font-extrabold'
-              : 'text-slate-400 group-hover:text-slate-200'
+              ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-xs font-extrabold'
+              : 'text-gray-500 group-hover:text-gray-800'
           }`}
         >
           <span>ಕನ್ನಡ</span>
