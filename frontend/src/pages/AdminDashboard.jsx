@@ -92,20 +92,22 @@ function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
-      <div className="bg-white border-b border-orange-200 pb-24 shadow-sm relative jali-pattern">
+      {/* HEADER */}
+      <div className="bg-white border-b border-orange-200 shadow-xs relative jali-pattern">
         <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-        <div className="max-w-7xl mx-auto p-8 flex justify-between items-end relative z-10 flex-wrap gap-4">
-          <div className="flex items-center gap-4 mt-2">
-            <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-56 h-auto object-contain drop-shadow-sm" />
-            <div className="ml-4 pl-4 border-l border-gray-200">
-              <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-xs">Operations Console</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center relative z-10 flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-40 sm:w-44 h-auto object-contain drop-shadow-xs" />
+            <div className="ml-3 pl-3 border-l border-gray-200">
+              <p className="text-gray-500 font-bold uppercase tracking-[0.18em] text-[11px]">Operations Console</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <LanguageToggle compact={true} />
             <button 
+              type="button"
               onClick={handleLogout}
-              className="text-gray-500 font-semibold px-4 py-2 text-sm hover:text-orange-600 transition-colors cursor-pointer"
+              className="text-gray-500 font-semibold px-3 py-1.5 text-xs hover:text-orange-600 transition-colors cursor-pointer border border-transparent hover:border-gray-200 rounded-lg"
             >
               Sign Out
             </button>
@@ -113,76 +115,85 @@ function AdminDashboard() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-8 -mt-16">
+      {/* MAIN CONTAINER */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 relative z-10">
         {/* TAB NAVIGATION */}
-        <div className="flex gap-2 mb-8 flex-wrap">
+        <div className="flex gap-1.5 sm:gap-2 mb-6 flex-wrap items-center">
           <button 
+            type="button"
             onClick={() => setActiveTab('fleet')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'fleet' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'fleet' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>🚍</span>
             <span>Fleet Operations</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('drivers')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'drivers' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'drivers' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>👨‍✈️</span>
             <span>Drivers & Assignments</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('export')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'export' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'export' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>📊</span>
             <span>Data Export & Archives</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('routes')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'routes' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'routes' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>🛣️</span>
             <span>Routes & Stops</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('telemetry')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'telemetry' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'telemetry' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>📡</span>
             <span>Telemetry & Trips</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('bookings')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'bookings' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'bookings' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>🎟️</span>
             <span>Ticketing & Manifest</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('alerts')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'alerts' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'alerts' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>📢</span>
             <span>Service Alerts</span>
           </button>
           <button 
+            type="button"
             onClick={() => setActiveTab('ml')}
-            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'ml' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'ml' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 shadow-2xs'
             }`}
           >
             <span>🤖</span>
@@ -244,7 +255,7 @@ function AdminDashboard() {
           {/* TAB 7: SERVICE ALERTS */}
           {activeTab === 'alerts' && (
             <div className="w-full">
-              <AdminAlerts routes={routes} />
+              <AdminAlerts routes={routes} token={token} />
             </div>
           )}
 

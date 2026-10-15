@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import AdminStopEditor from './AdminStopEditor';
 
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
+
 export default function RouteManager({ token }) {
   const [routes, setRoutes] = useState([]);
   const [name, setName] = useState('');
@@ -14,7 +18,7 @@ export default function RouteManager({ token }) {
 
   const fetchRoutes = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/routes', {
+      const res = await fetch(`${API_BASE}/api/routes`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setRoutes(await res.json());
@@ -40,7 +44,7 @@ export default function RouteManager({ token }) {
   const handleCreateRoute = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch('http://localhost:5000/api/routes', {
+      const res = await fetch(`${API_BASE}/api/routes`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -62,7 +66,7 @@ export default function RouteManager({ token }) {
 
   const handleDelete = async (id) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/routes/${id}`, {
+      const res = await fetch(`${API_BASE}/api/routes/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
 
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
+
 const ALERT_TEMPLATES = [
   {
     name: 'Dasara Festival Shuttles',
@@ -39,7 +43,7 @@ const ALERT_TEMPLATES = [
   }
 ];
 
-export default function AdminAlerts({ routes = [] }) {
+export default function AdminAlerts({ routes = [], token: propToken }) {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -56,12 +60,12 @@ export default function AdminAlerts({ routes = [] }) {
     expiresAt: ''
   });
 
-  const token = localStorage.getItem('adminToken');
+  const token = propToken || localStorage.getItem('adminToken') || '';
 
   const fetchAlerts = async () => {
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/admin/alerts', {
+      const res = await fetch(`${API_BASE}/api/admin/alerts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -105,7 +109,7 @@ export default function AdminAlerts({ routes = [] }) {
     }
 
     try {
-      const res = await fetch('http://localhost:5000/api/admin/alerts', {
+      const res = await fetch(`${API_BASE}/api/admin/alerts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -142,7 +146,7 @@ export default function AdminAlerts({ routes = [] }) {
 
   const handleToggleActive = async (alert) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/alerts/${alert._id}`, {
+      const res = await fetch(`${API_BASE}/api/admin/alerts/${alert._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -161,7 +165,7 @@ export default function AdminAlerts({ routes = [] }) {
   const handleDeleteAlert = async (id) => {
     if (!window.confirm('Are you sure you want to delete this service alert?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/admin/alerts/${id}`, {
+      const res = await fetch(`${API_BASE}/api/admin/alerts/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -176,21 +180,23 @@ export default function AdminAlerts({ routes = [] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-750">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
             <span>📢</span>
             <span>Service Alerts & Passenger Advisories</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             Broadcast live route disruptions, Dasara festival specials, and weather notices to passenger maps in English and Kannada.
           </p>
         </div>
         <button
+          type="button"
           onClick={fetchAlerts}
-          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition cursor-pointer"
+          className="px-3.5 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
         >
-          ↻ Refresh List
+          <span>↻</span>
+          <span>Refresh List</span>
         </button>
       </div>
 
