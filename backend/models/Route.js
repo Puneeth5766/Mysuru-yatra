@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const stopSchema = new mongoose.Schema({
   name: { type: String, required: true },
+  nameKannada: { type: String, default: null },
   latitude: { type: Number, required: true },
   longitude: { type: Number, required: true }
 });

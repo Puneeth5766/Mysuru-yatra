@@ -18,6 +18,9 @@
     "clean:pipeline": "npm --prefix backend run clean:pipeline",
     "test:pipeline": "npm --prefix backend run test:pipeline",
     "test:wp3": "npm --prefix backend run test:wp3",
+    "test:wp7": "npm --prefix backend run test:wp7",
+    "test:wp8": "npm --prefix backend run test:wp8",
+    "test": "npm --prefix backend test",
     "build:route": "npm --prefix backend run build:route",
     "build:profile": "npm --prefix backend run build:profile",
     "install:all": "npm install --prefix backend && npm install --prefix frontend"

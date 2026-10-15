@@ -5,6 +5,13 @@ import BusManager from '../components/BusManager';
 import AdminBookings from '../components/AdminBookings';
 import AdminFleetTelemetry from '../components/AdminFleetTelemetry';
 import AdminReplayPanel from '../components/AdminReplayPanel';
+import AdminMLScaffold from '../components/AdminMLScaffold';
+import AdminAlerts from '../components/AdminAlerts';
+import AdminFleetDashboard from '../components/AdminFleetDashboard';
+import AdminDriverAssignment from '../components/AdminDriverAssignment';
+import AdminDataExport from '../components/AdminDataExport';
+import LanguageToggle from '../components/LanguageToggle';
+import { useLanguage } from '../context/LanguageContext';
 
 class TabErrorBoundary extends React.Component {
   constructor(props) {
@@ -36,11 +43,24 @@ class TabErrorBoundary extends React.Component {
   }
 }
 
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
+
 function AdminDashboard() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [token, setToken] = useState(null);
   const [activeTab, setActiveTab] = useState('fleet');
+  const [routes, setRoutes] = useState([]);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/public/routes`)
+      .then(res => res.json())
+      .then(data => setRoutes(data))
+      .catch(console.error);
+  }, []);
 
   useEffect(() => {
     const storedToken = localStorage.getItem('adminToken');
@@ -50,6 +70,17 @@ function AdminDashboard() {
       setToken(storedToken);
       setIsAuthenticated(true);
     }
+  }, [navigate]);
+
+  useEffect(() => {
+    const handleAuthExpired = (e) => {
+      if (e?.detail?.status === 401) {
+        localStorage.removeItem('adminToken');
+        navigate('/admin/login?expired=true');
+      }
+    };
+    window.addEventListener('admin_auth_expired', handleAuthExpired);
+    return () => window.removeEventListener('admin_auth_expired', handleAuthExpired);
   }, [navigate]);
 
   const handleLogout = () => {
@@ -63,46 +94,130 @@ function AdminDashboard() {
     <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
       <div className="bg-white border-b border-orange-200 pb-24 shadow-sm relative jali-pattern">
         <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-        <div className="max-w-7xl mx-auto p-8 flex justify-between items-end relative z-10">
+        <div className="max-w-7xl mx-auto p-8 flex justify-between items-end relative z-10 flex-wrap gap-4">
           <div className="flex items-center gap-4 mt-2">
             <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-56 h-auto object-contain drop-shadow-sm" />
             <div className="ml-4 pl-4 border-l border-gray-200">
               <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-xs">Operations Console</p>
             </div>
           </div>
-          <button 
-            onClick={handleLogout}
-            className="text-gray-500 font-semibold px-4 py-2 text-sm hover:text-orange-600 transition-colors"
-          >
-            Sign Out
-          </button>
+          <div className="flex items-center gap-3">
+            <LanguageToggle compact={true} />
+            <button 
+              onClick={handleLogout}
+              className="text-gray-500 font-semibold px-4 py-2 text-sm hover:text-orange-600 transition-colors cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-8 -mt-16">
+        {/* TAB NAVIGATION */}
         <div className="flex gap-2 mb-8 flex-wrap">
           <button 
             onClick={() => setActiveTab('fleet')}
-            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'fleet' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'fleet' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
           >
-            Fleet & Routes
+            <span>🚍</span>
+            <span>Fleet Operations</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('drivers')}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'drivers' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            <span>👨‍✈️</span>
+            <span>Drivers & Assignments</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('export')}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'export' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            <span>📊</span>
+            <span>Data Export & Archives</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('routes')}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'routes' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            <span>🛣️</span>
+            <span>Routes & Stops</span>
           </button>
           <button 
             onClick={() => setActiveTab('telemetry')}
-            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'telemetry' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'telemetry' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
           >
-            📡 Live Telemetry & Trips
+            <span>📡</span>
+            <span>Telemetry & Trips</span>
           </button>
           <button 
             onClick={() => setActiveTab('bookings')}
-            className={`px-6 py-2.5 font-semibold text-sm rounded-lg transition-colors shadow-sm cursor-pointer ${activeTab === 'bookings' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}`}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'bookings' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
           >
-            Ticketing & Reports
+            <span>🎟️</span>
+            <span>Ticketing & Manifest</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('alerts')}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'alerts' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            <span>📢</span>
+            <span>Service Alerts</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('ml')}
+            className={`px-5 py-2.5 font-bold text-xs rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'ml' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            <span>🤖</span>
+            <span>ML Scaffold</span>
           </button>
         </div>
         
         <TabErrorBoundary key={activeTab}>
+          {/* TAB 1: FLEET OPERATIONS DASHBOARD */}
           {activeTab === 'fleet' && (
+            <div className="w-full">
+              <AdminFleetDashboard
+                token={token}
+                onSwitchToDrivers={() => setActiveTab('drivers')}
+                onSwitchToExport={() => setActiveTab('export')}
+              />
+            </div>
+          )}
+
+          {/* TAB 2: DRIVER ROSTER & ASSIGNMENTS */}
+          {activeTab === 'drivers' && (
+            <div className="w-full">
+              <AdminDriverAssignment token={token} />
+            </div>
+          )}
+
+          {/* TAB 3: DATA EXPORT & RESEARCH ARCHIVES */}
+          {activeTab === 'export' && (
+            <div className="w-full">
+              <AdminDataExport token={token} />
+            </div>
+          )}
+
+          {/* TAB 4: ROUTES & REPLAY */}
+          {activeTab === 'routes' && (
             <div className="space-y-8">
               <AdminReplayPanel token={token} />
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
@@ -111,14 +226,32 @@ function AdminDashboard() {
               </div>
             </div>
           )}
+
+          {/* TAB 5: TELEMETRY & TRIPS AUDIT */}
           {activeTab === 'telemetry' && (
             <div className="w-full">
               <AdminFleetTelemetry token={token} />
             </div>
           )}
+
+          {/* TAB 6: TICKETING & FARES */}
           {activeTab === 'bookings' && (
             <div className="w-full">
               <AdminBookings token={token} />
+            </div>
+          )}
+
+          {/* TAB 7: SERVICE ALERTS */}
+          {activeTab === 'alerts' && (
+            <div className="w-full">
+              <AdminAlerts routes={routes} />
+            </div>
+          )}
+
+          {/* TAB 8: ML SCAFFOLD & GOVERNANCE */}
+          {activeTab === 'ml' && (
+            <div className="w-full">
+              <AdminMLScaffold token={token} />
             </div>
           )}
         </TabErrorBoundary>
@@ -128,3 +261,4 @@ function AdminDashboard() {
 }
 
 export default AdminDashboard;
+

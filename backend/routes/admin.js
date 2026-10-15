@@ -6,9 +6,13 @@ const adminStopController = require('../controllers/adminStopController');
 const routeProfileService = require('../services/routeProfileService');
 const replayEngine = require('../services/routeReplayService');
 const auth = require('../middleware/authMiddleware');
+const alertController = require('../controllers/alertController');
+const driverController = require('../controllers/driverController');
+const exportController = require('../controllers/exportController');
+const { validateAdminAuth } = require('../middleware/validationMiddleware');
 
-router.post('/signup', adminController.signup);
-router.post('/login', adminController.login);
+router.post('/signup', validateAdminAuth, adminController.signup);
+router.post('/login', validateAdminAuth, adminController.login);
 
 // Telemetry & trip reporting for research (Admin only)
 router.get('/trips', auth, tripController.getAdminTrips);
@@ -59,5 +63,24 @@ router.put('/replay/settings', auth, (req, res) => {
   const status = replayEngine.updateSettings(req.body);
   res.status(200).json({ message: 'Replay settings updated', status });
 });
+
+// WP7: Service Alert Administration (Admin only)
+router.get('/alerts', auth, alertController.getAdminAlerts);
+router.post('/alerts', auth, alertController.createAlert);
+router.put('/alerts/:id', auth, alertController.updateAlert);
+router.delete('/alerts/:id', auth, alertController.deleteAlert);
+
+// WP8: Driver Profile & Bus-to-Driver Assignment (Admin only)
+router.get('/drivers', auth, driverController.getDrivers);
+router.post('/drivers', auth, driverController.createDriver);
+router.get('/drivers/:id', auth, driverController.getDriver);
+router.put('/drivers/:id', auth, driverController.updateDriver);
+router.delete('/drivers/:id', auth, driverController.deleteDriver);
+router.post('/drivers/assign', auth, driverController.assignDriverToBus);
+router.post('/drivers/unassign', auth, driverController.unassignDriver);
+
+// WP8: Operations Data Export Engine (Admin only)
+router.get('/export', auth, exportController.getExportSummary);
+router.get('/export/:type', auth, exportController.exportData);
 
 module.exports = router;

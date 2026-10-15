@@ -1,6 +1,7 @@
 const Admin = require('../models/Admin');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { JWT_SECRET, JWT_ADMIN_EXPIRY } = require('../config/env');
 
 exports.signup = async (req, res) => {
   try {
@@ -49,8 +50,8 @@ exports.login = async (req, res) => {
     // Create JWT
     const token = jwt.sign(
       { adminId: admin._id },
-      process.env.JWT_SECRET || 'secret',
-      { expiresIn: '1d' }
+      JWT_SECRET,
+      { expiresIn: JWT_ADMIN_EXPIRY }
     );
 
     res.status(200).json({ token, admin: { id: admin._id, name: admin.name, email: admin.email } });

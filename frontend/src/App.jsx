@@ -8,23 +8,36 @@ import AdminLogin from './pages/AdminLogin';
 import AdminSignup from './pages/AdminSignup';
 import AdminDashboard from './pages/AdminDashboard';
 import DriverPage from './pages/DriverPage';
+import ValidateTicket from './pages/ValidateTicket';
+import { LanguageProvider } from './context/LanguageContext';
+import NetworkStatusBanner from './components/NetworkStatusBanner';
+import GlobalErrorBoundary from './components/GlobalErrorBoundary';
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<PassengerMap />} />
-        <Route path="/routes" element={<RouteInfo />} />
-        <Route path="/book" element={<BookTicket />} />
-        <Route path="/my-booking" element={<MyBooking />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/signup" element={<AdminSignup />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/driver" element={<DriverPage />} />
-        {/* Redirect unknown routes */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Router>
+    <GlobalErrorBoundary>
+      <LanguageProvider>
+        <Router>
+          <NetworkStatusBanner />
+          <Routes>
+            <Route path="/" element={<PassengerMap />} />
+            <Route path="/routes" element={<RouteInfo />} />
+            <Route path="/book" element={<BookTicket />} />
+            <Route path="/my-booking" element={<MyBooking />} />
+            <Route path="/validate" element={<ValidateTicket />} />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin/signup" element={<AdminSignup />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/operator" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/operator/login" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/operator/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/driver" element={<DriverPage />} />
+            {/* Redirect unknown routes */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </LanguageProvider>
+    </GlobalErrorBoundary>
   );
 }
 

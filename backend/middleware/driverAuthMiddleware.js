@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const Bus = require('../models/Bus');
+const { JWT_SECRET } = require('../config/env');
 
 module.exports = async function(req, res, next) {
   const authHeader = req.header('Authorization');
@@ -10,7 +11,7 @@ module.exports = async function(req, res, next) {
   const token = authHeader.replace(/^Bearer\s+/i, '');
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    const decoded = jwt.verify(token, JWT_SECRET);
 
     if (decoded.role !== 'driver' || !decoded.busId) {
       return res.status(401).json({ message: 'Authorization denied: Invalid driver token' });
@@ -32,7 +33,7 @@ module.exports = async function(req, res, next) {
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({ message: 'Driver session expired. Please sign in again with driver code.' });
+      return res.status(401).json({ message: 'Driver session expired. Please sign in again with driver code.', code: 'TOKEN_EXPIRED' });
     }
     return res.status(401).json({ message: 'Invalid driver token' });
   }

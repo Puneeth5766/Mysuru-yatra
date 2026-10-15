@@ -14,7 +14,9 @@ const locationSchema = new mongoose.Schema({
 
 const busSchema = new mongoose.Schema({
   busNumber: { type: String, required: true, unique: true },
+  capacity: { type: Number, default: 40, min: 1 },
   assignedRoute: { type: mongoose.Schema.Types.ObjectId, ref: 'Route' },
+  assignedDriver: { type: mongoose.Schema.Types.ObjectId, ref: 'Driver', default: null },
   status: { type: String, enum: ['active', 'inactive'], default: 'inactive' },
   liveStatus: { 
     type: String, 

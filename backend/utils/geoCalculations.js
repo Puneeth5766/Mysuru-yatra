@@ -14,6 +14,15 @@ const EARTH_RADIUS_METERS = 6371000;
  * @returns {number} Distance in meters
  */
 function haversineDistanceMeters(lat1, lon1, lat2, lon2) {
+  if (typeof lat1 === 'object' && lat1 !== null && typeof lon1 === 'object' && lon1 !== null) {
+    const p1 = lat1;
+    const p2 = lon1;
+    lat1 = p1.latitude !== undefined ? p1.latitude : p1.lat;
+    lon1 = p1.longitude !== undefined ? p1.longitude : (p1.lon !== undefined ? p1.lon : p1.lng);
+    lat2 = p2.latitude !== undefined ? p2.latitude : p2.lat;
+    lon2 = p2.longitude !== undefined ? p2.longitude : (p2.lon !== undefined ? p2.lon : p2.lng);
+  }
+
   if (lat1 === lat2 && lon1 === lon2) return 0;
 
   const toRad = (deg) => (deg * Math.PI) / 180;

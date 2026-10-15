@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const Bus = require('../models/Bus');
 const { recordLoginFailure, resetLoginFailures } = require('../middleware/rateLimiter');
+const { JWT_SECRET, JWT_DRIVER_EXPIRY } = require('../config/env');
 
 // Precomputed dummy hash for constant-time comparison when bus doesn't exist
 const DUMMY_HASH = '$2b$10$v0Z6oI2eBwVpQp7O1M5H/eLgB9LwGZ5h7M5L/eLgB9LwGZ5h7M5L.';
@@ -62,8 +63,8 @@ exports.createSession = async (req, res) => {
         busNumber: bus.busNumber,
         role: 'driver'
       },
-      process.env.JWT_SECRET || 'secret',
-      { expiresIn: '12h' }
+      JWT_SECRET,
+      { expiresIn: JWT_DRIVER_EXPIRY }
     );
 
     console.log(`[Driver Auth] Driver successfully opened session for Bus ${bus.busNumber}`);

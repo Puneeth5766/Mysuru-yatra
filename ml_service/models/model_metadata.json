@@ -1,0 +1,33 @@
+{
+  "model_type": "GradientBoostingRegressor",
+  "model_version": "v1.0.0-gbr",
+  "trained_samples": 15394,
+  "test_samples": 3849,
+  "total_samples": 19243,
+  "trips_contributed": 1,
+  "min_trips_threshold": 30,
+  "features": [
+    "distance_m",
+    "start_chainage_m",
+    "end_chainage_m",
+    "stop_count",
+    "in_route_halts",
+    "recent_speed_kmh",
+    "hour_of_day",
+    "day_of_week"
+  ],
+  "train_metrics": {
+    "mae_seconds": 241.47,
+    "rmse_seconds": 329.99,
+    "r2_score": 0.7233
+  },
+  "test_metrics": {
+    "mae_seconds": 239.36,
+    "rmse_seconds": 326.66,
+    "mae_minutes": 3.99,
+    "rmse_minutes": 5.44,
+    "r2_score": 0.7213
+  },
+  "honest_declaration": "When the team collects enough trips through WP1 and WP2 (threshold >= 30 trips), the model can be trained and tested with one command. Until then it stays switched off, and we claim nothing from it.",
+  "ready_for_production": false
+}

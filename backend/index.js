@@ -1,16 +1,51 @@
-require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const http = require('http');
+const path = require('path');
 const { Server } = require('socket.io');
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+const {
+  PORT,
+  MONGODB_URI,
+  ALLOWED_ORIGINS,
+  NODE_ENV
+} = require('./config/env');
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+const securityHeaders = require('./middleware/securityHeaders');
+
+const app = express();
+
+// Security: Strip X-Powered-By header to avoid fingerprinting
+app.disable('x-powered-by');
+
+// Security: Attach standard OWASP secure HTTP response headers
+app.use(securityHeaders);
+
+// Security: Restricted Cross-Origin Access (CORS)
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow non-browser requests (e.g. mobile apps, curl, server-to-server)
+    if (!origin) return callback(null, true);
+
+    if (ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+
+    // In development mode, tolerate localhost and 127.0.0.1 on varying ports
+    if (NODE_ENV !== 'production' && (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`CORS policy rejection: Origin ${origin} is not allowed.`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+};
+
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '2mb' }));
 
 // Mount API Routes
 const healthRoutes = require('./routes/health');
@@ -20,10 +55,12 @@ const busRoutes = require('./routes/bus');
 const publicRoutes = require('./routes/public');
 const bookingRoutes = require('./routes/booking');
 const driverRoutes = require('./routes/driver');
-const path = require('path');
+const mlRoutes = require('./routes/ml');
 
 app.use('/api/health', healthRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin/ml', mlRoutes);
+app.use('/api/ml', mlRoutes);
 app.use('/api/routes', routeRoutes);
 app.use('/api/buses', busRoutes);
 app.use('/api/public', publicRoutes);
@@ -31,7 +68,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/driver', driverRoutes);
 
 // Serve compiled frontend in production
-if (process.env.NODE_ENV === 'production') {
+if (NODE_ENV === 'production') {
   const distPath = path.join(__dirname, '../frontend/dist');
   app.use(express.static(distPath));
   app.get('*', (req, res, next) => {
@@ -40,11 +77,28 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
-// Socket.IO Server Setup
+// Global error handling middleware (CORS failures, unhandled exceptions)
+app.use((err, req, res, next) => {
+  if (err.message && err.message.includes('CORS policy rejection')) {
+    return res.status(403).json({
+      message: 'Access denied: Cross-origin request blocked by security policy.',
+      error: err.message
+    });
+  }
+  console.error('[SERVER UNHANDLED ERROR]', err);
+  res.status(err.status || 500).json({
+    message: 'Internal server error occurred. Please try again later.',
+    error: NODE_ENV === 'development' ? err.message : undefined
+  });
+});
+
+// Socket.IO Server Setup with restricted CORS origins
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: '*',
+    origin: ALLOWED_ORIGINS,
+    methods: ['GET', 'POST'],
+    credentials: true
   }
 });
 
@@ -61,23 +115,27 @@ io.on('connection', (socket) => {
 });
 
 // Database connection & service initializations
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('Connected to MongoDB');
+if (process.env.NODE_ENV !== 'test') {
+  mongoose.connect(MONGODB_URI)
+    .then(() => {
+      console.log('Connected to MongoDB');
 
-    // Start the simulator service
-    const busSimulator = require('./services/busSimulator');
-    busSimulator.start(io);
+      // Start the simulator service
+      const busSimulator = require('./services/busSimulator');
+      busSimulator.start(io);
 
-    // Start background trip monitor (auto-ends 5m inactive trips, flags 60s signal-lost)
-    const tripMonitorService = require('./services/tripMonitorService');
-    tripMonitorService.start(10000); // Check every 10 seconds
+      // Start background trip monitor (auto-ends 5m inactive trips, flags 60s signal-lost)
+      const tripMonitorService = require('./services/tripMonitorService');
+      tripMonitorService.start(10000); // Check every 10 seconds
 
-    // Start HTTP & Socket server
-    server.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
+      // Start HTTP & Socket server
+      server.listen(PORT, () => {
+        console.log(`Server is running on port ${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Error connecting to MongoDB', err);
     });
-  })
-  .catch((err) => {
-    console.error('Error connecting to MongoDB', err);
-  });
+}
+
+module.exports = { app, server, io };

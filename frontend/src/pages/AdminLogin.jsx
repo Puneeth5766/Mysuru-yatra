@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('expired') === 'true') {
+      setSessionExpiredNotice(true);
+    }
+  }, [location.search]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setError('');
+    setSessionExpiredNotice(false);
+
     try {
-      const res = await fetch('http://localhost:5000/api/admin/login', {
+      const res = await fetch(`${API_BASE}/api/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -21,7 +37,11 @@ export default function AdminLogin() {
       localStorage.setItem('adminToken', data.token);
       navigate('/admin/dashboard');
     } catch (err) {
-      setError(err.message);
+      if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
+        setError('Cannot connect to admin server. Please ensure the backend is running on port 5000.');
+      } else {
+        setError(err.message);
+      }
     }
   };
 
@@ -35,7 +55,18 @@ export default function AdminLogin() {
           <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Operations Access</p>
         </div>
         
-        {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6 text-sm font-medium">{error}</div>}
+        {sessionExpiredNotice && (
+          <div className="bg-amber-50 border border-amber-300 text-amber-800 px-4 py-3 rounded-md mb-6 text-xs font-semibold flex items-center gap-2">
+            <span>⏳</span>
+            <span>Your administrator session has expired for security. Please sign in again.</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6 text-sm font-medium">
+            {error}
+          </div>
+        )}
         
         <form onSubmit={handleLogin}>
           <div className="mb-5">
@@ -58,7 +89,7 @@ export default function AdminLogin() {
               required 
             />
           </div>
-          <button type="submit" className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-lg hover:bg-gray-800 transition-colors">
+          <button type="submit" className="w-full bg-gray-900 text-white font-bold py-3.5 rounded-lg hover:bg-gray-800 transition-colors cursor-pointer">
             Sign In
           </button>
         </form>

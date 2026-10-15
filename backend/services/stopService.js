@@ -156,18 +156,22 @@ async function deleteStop(stopId) {
 /**
  * Synchronizes confirmed stops into the route's embedded stop list and updates stopsPending.
  */
-async function syncRouteStops(route) {
-  const confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+async function syncRouteStops(routeOrId) {
+  const routeId = routeOrId && routeOrId._id ? routeOrId._id : routeOrId;
+  const targetRoute = await Route.findById(routeId);
+  if (!targetRoute) return;
 
-  route.stops = confirmedStops.map(s => ({
+  const confirmedStops = await Stop.find({ route: targetRoute._id, confirmed: true }).sort({ chainage: 1 });
+
+  targetRoute.stops = confirmedStops.map(s => ({
     name: s.name,
     latitude: s.location.latitude,
     longitude: s.location.longitude
   }));
 
   // Route requires at least 2 confirmed stops to be ready
-  route.stopsPending = confirmedStops.length < 2;
-  await route.save();
+  targetRoute.stopsPending = confirmedStops.length < 2;
+  await targetRoute.save();
 }
 
 /**

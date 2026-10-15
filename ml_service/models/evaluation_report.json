@@ -1,0 +1,36 @@
+{
+  "evaluation_timestamp": "2026-10-14 15:58:32Z",
+  "test_samples_count": 3849,
+  "trips_contributed": 1,
+  "min_trips_threshold": 30,
+  "ready_for_production": false,
+  "baseline_model": {
+    "name": "Empirical Calibrated Baseline (WP4)",
+    "mae_seconds": 717.38,
+    "mae_minutes": 11.96,
+    "rmse_seconds": 900.1,
+    "rmse_minutes": 15.0,
+    "mape_percent": 55.5,
+    "r2_score": -1.1157,
+    "p90_error_seconds": 1492.2,
+    "latency_ms": 0.032
+  },
+  "ml_model": {
+    "name": "GradientBoostingRegressor (WP5)",
+    "mae_seconds": 239.36,
+    "mae_minutes": 3.99,
+    "rmse_seconds": 326.66,
+    "rmse_minutes": 5.44,
+    "mape_percent": 24.33,
+    "r2_score": 0.7213,
+    "p90_error_seconds": 583.14,
+    "latency_ms": 0.001
+  },
+  "comparison": {
+    "mae_reduction_seconds": 478.02,
+    "rmse_reduction_seconds": 573.44,
+    "ml_improves_over_baseline": true,
+    "recommendation": "Deploy Calibrated Baseline (WP4). Keep ML model switched off in production until at least 30 distinct trips are recorded."
+  },
+  "honest_declaration": "When the team collects enough trips through WP1 and WP2 (threshold >= 30 trips), the model can be trained and tested with one command. Until then it stays switched off, and we claim nothing from it."
+}

@@ -7,9 +7,10 @@ const locationController = require('../controllers/locationController');
 
 const driverAuth = require('../middleware/driverAuthMiddleware');
 const { checkDriverLoginLockout, limitLocationPingRate } = require('../middleware/rateLimiter');
+const { validateDriverLogin } = require('../middleware/validationMiddleware');
 
 // 1. Driver Session Authentication (Public with lockout rate limiter)
-router.post('/session', checkDriverLoginLockout, driverSessionController.createSession);
+router.post('/session', checkDriverLoginLockout, validateDriverLogin, driverSessionController.createSession);
 
 // 2. Trip Lifecycle Endpoints (Protected by Driver JWT)
 router.post('/trip/start', driverAuth, tripController.startTrip);
