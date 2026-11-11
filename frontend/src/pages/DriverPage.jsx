@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import InstallButton from '../components/InstallButton';
 
 // Dynamic API URL for localhost or mobile phone testing over local network
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -210,7 +211,7 @@ export default function DriverPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${tokenRef.current}`
         },
-        body: JSON.stringify({ pings: queue })
+        body: JSON.stringify({ pings: queue, clientStatus: 'ok' })
       });
 
       const data = await res.json();
@@ -276,14 +277,32 @@ export default function DriverPage() {
     };
 
     const error = (err) => {
+      let reportedStatus = 'error';
       if (err.code === 1) { // PERMISSION_DENIED
+        reportedStatus = 'permission_denied';
         setGpsStatus('denied');
         setGpsErrorMsg('Location access was denied. Please allow location permissions in your browser address bar.');
       } else if (err.code === 2) { // POSITION_UNAVAILABLE
+        reportedStatus = 'position_unavailable';
         setGpsStatus('error');
         setGpsErrorMsg('GPS signal unavailable. Ensure location is enabled in your phone settings.');
+      } else if (err.code === 3) { // TIMEOUT
+        reportedStatus = 'timeout';
+        setGpsStatus('acquiring');
       } else {
         setGpsStatus('acquiring');
+      }
+
+      // Minimum lightweight reporting hook for driver-monitoring client status
+      if (tokenRef.current) {
+        fetch(`${API_BASE}/api/driver/status`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${tokenRef.current}`
+          },
+          body: JSON.stringify({ status: reportedStatus })
+        }).catch(() => {});
       }
     };
 
@@ -459,14 +478,17 @@ export default function DriverPage() {
           </span>
         </div>
 
-        {token && (
-          <button
-            onClick={() => handleLogout()}
-            className="text-xs font-bold text-gray-500 hover:text-red-600 px-3 py-2 border border-gray-200 rounded-lg min-h-[44px] flex items-center transition-colors"
-          >
-            Sign Out
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          <InstallButton variant="header" />
+          {token && (
+            <button
+              onClick={() => handleLogout()}
+              className="text-xs font-bold text-gray-500 hover:text-red-600 px-3 py-2 border border-gray-200 rounded-lg min-h-[44px] flex items-center transition-colors"
+            >
+              Sign Out
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Security Warning if accessed on non-HTTPS mobile link */}
@@ -630,7 +652,7 @@ export default function DriverPage() {
               <div className="bg-red-50 border border-red-300 text-red-800 p-4 rounded-xl text-sm font-bold flex items-start gap-2">
                 <span>⚠️</span>
                 <div>
-                  <div className="font-bold">GPS Error</div>
+                  <div className="font-bold">Location is off. Turn on GPS to continue</div>
                   <div className="text-xs font-normal mt-0.5">{gpsErrorMsg}</div>
                 </div>
               </div>

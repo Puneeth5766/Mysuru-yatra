@@ -20,4 +20,7 @@ router.get('/trip/current', driverAuth, tripController.getCurrentTrip);
 // 3. Location Ingestion Endpoint (Protected by Driver JWT and 2-second average rate limiter)
 router.post('/location', driverAuth, limitLocationPingRate, locationController.ingestLocation);
 
+// 4. Lightweight Driver Client Status Endpoint (Protected by Driver JWT)
+router.post('/status', driverAuth, locationController.reportDriverStatus);
+
 module.exports = router;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import { io } from 'socket.io-client';
@@ -14,6 +14,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import ServiceAlertsBanner from '../components/ServiceAlertsBanner';
 import StopSearchBar from '../components/StopSearchBar';
 import NextBusAtStopDrawer from '../components/NextBusAtStopDrawer';
+import InstallButton from '../components/InstallButton';
 import NetworkErrorState from '../components/NetworkErrorState';
 import {
   MYSURU_VERIFIED_STOPS,
@@ -245,6 +246,107 @@ export default function PassengerMap() {
   const [serverError, setServerError] = useState(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
+  // Stop Proximity Alerts State (Leave Now / Approaching Stop)
+  const socketRef = useRef(null);
+  const wakeLockRef = useRef(null);
+  const [watchingState, setWatchingState] = useState({
+    active: false,
+    busId: null,
+    busNumber: null,
+    routeId: null,
+    routeName: null,
+    stopId: null,
+    stopName: null,
+    stopNameKannada: null,
+    remainingMeters: null,
+    isOffRoute: false,
+    stage: 'idle',
+    lastPingTime: null,
+    busSource: 'live'
+  });
+  const [watchModalBus, setWatchModalBus] = useState(null);
+  const [selectedWatchStopId, setSelectedWatchStopId] = useState('');
+  const [approachingBanner, setApproachingBanner] = useState(null);
+  const [leaveNowBanner, setLeaveNowBanner] = useState(null);
+
+  // Anonymous passenger client ID (no login, no personal data stored)
+  const getAnonymousClientId = useCallback(() => {
+    let id = sessionStorage.getItem('mysuru_anon_client_id');
+    if (!id) {
+      id = `anon_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      sessionStorage.setItem('mysuru_anon_client_id', id);
+    }
+    return id;
+  }, []);
+
+  // Screen Wake Lock to prevent display from sleeping while watching stop
+  const requestWakeLock = useCallback(async () => {
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLockRef.current = await navigator.wakeLock.request('screen');
+      } catch (err) {
+        console.warn('Wake Lock request ignored:', err);
+      }
+    }
+  }, []);
+
+  const releaseWakeLock = useCallback(() => {
+    if (wakeLockRef.current) {
+      try {
+        wakeLockRef.current.release();
+      } catch (e) {}
+      wakeLockRef.current = null;
+    }
+  }, []);
+
+  // Web Audio API chimes (soft approaching chime vs. urgent high-contrast leave-now chime)
+  const playAlertChime = useCallback((type = 'leave_now') => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+      const nowTime = ctx.currentTime;
+
+      if (type === 'approaching') {
+        // Soft dual-tone chime (587Hz -> 880Hz)
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.12, nowTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, nowTime + 0.55);
+        osc1.frequency.setValueAtTime(587.33, nowTime);
+        osc2.frequency.setValueAtTime(880, nowTime + 0.18);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(nowTime);
+        osc1.stop(nowTime + 0.18);
+        osc2.start(nowTime + 0.18);
+        osc2.stop(nowTime + 0.55);
+      } else {
+        // Urgent 3-pulse attention chime (880Hz -> 1046Hz -> 1318Hz)
+        [0, 0.22, 0.44].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const freqs = [880, 1046.5, 1318.5];
+          osc.frequency.setValueAtTime(freqs[idx] || 1000, nowTime + offset);
+          gain.gain.setValueAtTime(0.28, nowTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, nowTime + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(nowTime + offset);
+          osc.stop(nowTime + offset + 0.2);
+        });
+      }
+    } catch (err) {
+      console.warn('Audio chime playback blocked or unsupported:', err);
+    }
+  }, []);
+
   // Listen for PWA beforeinstallprompt
   useEffect(() => {
     const handleBeforeInstall = (e) => {
@@ -335,6 +437,7 @@ export default function PassengerMap() {
 
     // Socket.IO Connection
     const socket = io(API_BASE);
+    socketRef.current = socket;
 
     socket.on('connect', () => {
       setSocketConnected(true);
@@ -351,6 +454,14 @@ export default function PassengerMap() {
     // Real-Time Location Updates
     socket.on('busLocationUpdate', (data) => {
       if (!data || !data.busId) return;
+
+      // Update watching lastPingTime if watching this bus
+      setWatchingState(prev => {
+        if (prev.active && String(prev.busId) === String(data.busId)) {
+          return { ...prev, lastPingTime: Date.now() };
+        }
+        return prev;
+      });
 
       setBuses(prev => {
         const existingBus = prev[data.busId];
@@ -383,6 +494,14 @@ export default function PassengerMap() {
 
     socket.on('busStatusUpdate', (data) => {
       if (!data || !data.busId) return;
+
+      // Update watching lastPingTime if watching this bus
+      setWatchingState(prev => {
+        if (prev.active && String(prev.busId) === String(data.busId)) {
+          return { ...prev, lastPingTime: Date.now() };
+        }
+        return prev;
+      });
       setBuses(prev => {
         const bus = prev[data.busId];
         if (!bus) return prev;
@@ -394,6 +513,75 @@ export default function PassengerMap() {
           }
         };
       });
+    });
+
+    // Passenger Stop-Proximity Alert listeners
+    socket.on('passenger:watch_started', (data) => {
+      console.log('[StopAlert] Watch confirmed by server:', data);
+    });
+
+    socket.on('passenger:watch_progress', (data) => {
+      setWatchingState(prev => {
+        if (!prev.active || String(prev.stopId) !== String(data.stopId)) return prev;
+        return {
+          ...prev,
+          remainingMeters: data.remainingMeters,
+          isOffRoute: data.isOffRoute,
+          stage: data.stage || prev.stage,
+          busSource: data.busSource || prev.busSource,
+          lastPingTime: Date.now()
+        };
+      });
+    });
+
+    socket.on('passenger:stop_approaching', (data) => {
+      playAlertChime('approaching');
+      setApproachingBanner({
+        busId: data.busId,
+        busNumber: data.busNumber,
+        stopName: data.stopName,
+        stopNameKannada: data.stopNameKannada,
+        remainingMeters: data.remainingMeters,
+        message: data.message
+      });
+      setWatchingState(prev => ({
+        ...prev,
+        stage: 'approaching',
+        remainingMeters: data.remainingMeters,
+        lastPingTime: Date.now()
+      }));
+    });
+
+    socket.on('passenger:stop_leave_now', (data) => {
+      playAlertChime('leave_now');
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate([300, 150, 300, 150, 450]);
+        } catch (e) {}
+      }
+      setLeaveNowBanner({
+        busId: data.busId,
+        busNumber: data.busNumber,
+        stopName: data.stopName,
+        stopNameKannada: data.stopNameKannada,
+        remainingMeters: data.remainingMeters,
+        isJumped: data.isJumped,
+        message: data.message
+      });
+      setWatchingState(prev => ({
+        ...prev,
+        stage: 'leave_now',
+        remainingMeters: data.remainingMeters,
+        isJumped: data.isJumped,
+        lastPingTime: Date.now()
+      }));
+    });
+
+    socket.on('passenger:stop_passed', (data) => {
+      setLeaveNowBanner(null);
+      setApproachingBanner(null);
+      releaseWakeLock();
+      setWatchingState({ active: false });
     });
 
     return () => socket.disconnect();
@@ -424,6 +612,82 @@ export default function PassengerMap() {
   }, []);
 
   // WP7 Find Nearest Stop handler using GPS
+  // Stop Proximity Watch Handlers
+  const handleOpenWatchModal = (bus) => {
+    setWatchModalBus(bus);
+    const targetRoute = routes.find(r => String(r._id) === String(bus.assignedRoute?._id || bus.assignedRoute || bus.routeId || bus.route?._id || bus.route)) || bus.assignedRoute;
+    const availableStops = (targetRoute?.stops || []).slice().sort((a, b) => (a.chainage || 0) - (b.chainage || 0));
+    if (availableStops.length > 0) {
+      setSelectedWatchStopId(String(availableStops[0]._id || availableStops[0].id));
+    } else {
+      setSelectedWatchStopId('');
+    }
+  };
+
+  const handleStartWatching = async () => {
+    if (!watchModalBus || !selectedWatchStopId) return;
+
+    // User gesture unlocks audio context
+    playAlertChime('approaching');
+
+    // Keep screen awake while watching stop
+    await requestWakeLock();
+
+    const targetRoute = routes.find(r => String(r._id) === String(watchModalBus.assignedRoute?._id || watchModalBus.assignedRoute || watchModalBus.routeId || watchModalBus.route?._id || watchModalBus.route)) || watchModalBus.assignedRoute;
+    const availableStops = (targetRoute?.stops || []).slice().sort((a, b) => (a.chainage || 0) - (b.chainage || 0));
+    const chosenStop = availableStops.find(s => String(s._id || s.id) === String(selectedWatchStopId)) || availableStops[0];
+
+    if (!chosenStop) return;
+
+    const clientId = getAnonymousClientId();
+
+    if (socketRef.current) {
+      socketRef.current.emit('passenger:watch_stop', {
+        clientId,
+        busId: watchModalBus._id,
+        routeId: targetRoute?._id || targetRoute?.id,
+        stopId: chosenStop._id || chosenStop.id,
+        stopName: chosenStop.name,
+        stopNameKannada: chosenStop.nameKannada,
+        stopChainage: chosenStop.chainage,
+        routeVertices: targetRoute?.geometry?.vertices
+      });
+    }
+
+    setWatchingState({
+      active: true,
+      busId: watchModalBus._id,
+      busNumber: watchModalBus.busNumber,
+      routeId: targetRoute?._id,
+      routeName: targetRoute?.displayName || targetRoute?.name || 'Corridor',
+      stopId: chosenStop._id || chosenStop.id,
+      stopName: chosenStop.name,
+      stopNameKannada: chosenStop.nameKannada,
+      remainingMeters: null,
+      isOffRoute: false,
+      stage: 'idle',
+      lastPingTime: Date.now(),
+      busSource: watchModalBus.source || watchModalBus.currentLocation?.source || 'live'
+    });
+
+    setWatchModalBus(null);
+  };
+
+  const handleStopWatching = () => {
+    if (socketRef.current && watchingState.stopId) {
+      socketRef.current.emit('passenger:unwatch_stop', {
+        clientId: getAnonymousClientId(),
+        stopId: watchingState.stopId
+      });
+    }
+    releaseWakeLock();
+    setWatchingState({ active: false });
+    setApproachingBanner(null);
+    setLeaveNowBanner(null);
+  };
+
+  const isWatchingStale = watchingState.active && watchingState.lastPingTime && (now - watchingState.lastPingTime > 30000);
+
   const handleFindNearestStop = () => {
     if (!navigator.geolocation) {
       setLocationNotice(language === 'kn' ? 'ಸ್ಥಳ ಗುರುತಿಸುವಿಕೆ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.' : 'Geolocation is not supported by your browser.');
@@ -734,8 +998,12 @@ export default function PassengerMap() {
             ))}
           </div>
 
+          {/* In-App PWA Install */}
+          <div className="mt-2">
+            <InstallButton variant="default" />
+          </div>
           {/* PWA Install Banner inside sidebar */}
-          {showInstallBanner && deferredPrompt && (
+          {false && (
             <div className="p-3.5 bg-gradient-to-br from-amber-50 to-orange-50 border border-orange-200 rounded-xl space-y-2 text-xs shadow-2xs">
               <div className="flex items-center gap-2 text-orange-800 font-bold">
                 <span>📲</span>
@@ -792,6 +1060,7 @@ export default function PassengerMap() {
             <img src="/Mysuru(1).png" alt="Mysore Yatra" className="h-7 w-auto object-contain" />
           </div>
           <div className="flex items-center gap-2 relative z-10">
+            <InstallButton variant="header" />
             <LanguageToggle compact={true} />
             <button
               onClick={handleFindNearestStop}
@@ -1060,6 +1329,20 @@ export default function PassengerMap() {
                       <div className="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200">
                         Speed: <strong className="text-slate-900">{bus.currentLocation?.speed || 0} km/h</strong>
                       </div>
+
+                      {/* Stop Proximity Watch Action */}
+                      <div className="mt-2 pt-2 border-t border-slate-200">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenWatchModal(bus);
+                          }}
+                          className="w-full py-1.5 px-2 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-lg font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+                        >
+                          <span>🔔</span>
+                          <span>{language === 'kn' ? 'ನನ್ನ ನಿಲ್ದಾಣದ ಎಚ್ಚರಿಕೆ' : 'Notify me before my stop'}</span>
+                        </button>
+                      </div>
                     </div>
                   </Popup>
                 </Marker>
@@ -1177,6 +1460,220 @@ export default function PassengerMap() {
             <span>{t('nav_validate')}</span>
           </button>
         </div>
+
+        {/* WP-Proximity: Persistent Floating Watching Chip */}
+        {watchingState.active && (
+          <div className="fixed top-16 md:top-20 left-1/2 -translate-x-1/2 z-[1050] w-[92%] max-w-md bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-orange-200 p-3 transition-all">
+            {/* Stale position notice */}
+            {isWatchingStale && (
+              <div className="mb-2 px-2.5 py-1 bg-amber-50 border border-amber-300 rounded-lg text-[11px] text-amber-800 font-medium flex items-center gap-1.5">
+                <span>⚠️</span>
+                <span>{language === 'kn' ? 'ಲೈವ್ ಜಿಪಿಎಸ್ ಸಿಗ್ನಲ್ ಕಳೆದುಹೋಗಿದೆ, ಎಚ್ಚರಿಕೆ ತಡವಾಗಬಹುದು' : 'Live position lost, alert may be late'}</span>
+              </div>
+            )}
+
+            {/* Provenance badge if demo/replay */}
+            {watchingState.busSource !== 'live' && (
+              <div className="mb-1.5 flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+                <span className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">
+                  {watchingState.busSource === 'replay' ? '📼 Recorded Demo' : '🤖 Simulated Demo'}
+                </span>
+                <span className="text-[10px] text-slate-400">Keep app open to alert</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold shrink-0 animate-pulse">
+                  🔔
+                </div>
+                <div className="truncate">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    {language === 'kn' ? 'ವೀಕ್ಷಿಸಲಾಗುತ್ತಿದೆ' : 'Watching Stop'} • {watchingState.busNumber}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900 truncate">
+                    {language === 'kn' && watchingState.stopNameKannada ? watchingState.stopNameKannada : watchingState.stopName}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="text-right">
+                  <div className="text-xs font-mono font-bold text-orange-600">
+                    {watchingState.isOffRoute
+                      ? (language === 'kn' ? 'ಮಾರ್ಗದಿಂದ ಹೊರಗೆ' : 'Off-route')
+                      : watchingState.remainingMeters !== null
+                        ? `${Math.round(watchingState.remainingMeters)} m`
+                        : '...'}
+                  </div>
+                  <div className="text-[9px] text-slate-400 uppercase font-semibold">
+                    {language === 'kn' ? 'ಉಳಿದ ದೂರ' : 'remaining'}
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleStopWatching}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+                  title={language === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Cancel watch'}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Gentle Approaching Banner (~400m before stop) */}
+        {approachingBanner && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1100] w-[94%] max-w-lg bg-amber-500 text-white rounded-2xl shadow-2xl p-4 border-2 border-amber-300">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="text-2xl">⏳</div>
+                <div>
+                  <div className="text-xs uppercase tracking-wider font-bold text-amber-100">
+                    {language === 'kn' ? 'ಶೀಘ್ರದಲ್ಲೇ ಆಗಮಿಸಲಿದೆ' : 'Approaching Stop'}
+                  </div>
+                  <div className="text-sm font-bold mt-0.5">
+                    {approachingBanner.message}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setApproachingBanner(null)}
+                className="text-amber-100 hover:text-white font-bold p-1 text-sm cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* High-Contrast Leave-Now Urgent Banner (~100m or jump) */}
+        {leaveNowBanner && (
+          <div className="fixed inset-x-0 bottom-0 z-[1200] p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent pointer-events-none flex justify-center">
+            <div className="pointer-events-auto w-full max-w-xl bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white rounded-3xl shadow-2xl p-5 border-2 border-amber-300 animate-pulse">
+              <div className="flex items-center gap-3.5 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-3xl shrink-0 shadow-inner">
+                  🚨
+                </div>
+                <div>
+                  <div className="text-xs font-black uppercase tracking-widest text-amber-200">
+                    {language === 'kn' ? 'ತಕ್ಷಣ ಇಳಿಯಲು ಸಿದ್ಧರಾಗಿ!' : 'LEAVE NOW / GET READY TO GET OFF!'}
+                  </div>
+                  <h3 className="text-lg md:text-xl font-black leading-tight mt-0.5">
+                    {language === 'kn' && leaveNowBanner.stopNameKannada ? leaveNowBanner.stopNameKannada : leaveNowBanner.stopName}
+                  </h3>
+                  <p className="text-xs text-rose-100 mt-1 font-semibold">
+                    {leaveNowBanner.message}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-white/20 flex gap-2">
+                <button
+                  onClick={handleStopWatching}
+                  className="flex-1 py-3 px-4 bg-white text-red-700 hover:bg-amber-50 font-black rounded-xl text-sm shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>🚪</span>
+                  <span>{language === 'kn' ? 'ನಾನು ಇಳಿದೆ / ಮುಕ್ತಾಯ' : 'I got off / Dismiss'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Destination Stop Selection Modal */}
+        {watchModalBus && (
+          <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs flex items-center justify-center z-[2500] p-4">
+            <div className="bg-white border border-gray-200 text-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-amber-500 to-green-600"></div>
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div>
+                  <h3 className="font-extrabold text-gray-900 text-base flex items-center gap-2">
+                    <span>🔔</span>
+                    <span>{language === 'kn' ? 'ನಿರ್ಗಮನ ಎಚ್ಚರಿಕೆ ಹೊಂದಿಸಿ' : 'Notify Me Before My Stop'}</span>
+                  </h3>
+                  <div className="text-xs text-orange-600 font-bold mt-0.5">
+                    {watchModalBus.busNumber} • {watchModalBus.assignedRoute?.displayName || watchModalBus.assignedRoute?.name || 'Corridor Route'}
+                  </div>
+                </div>
+                <button onClick={() => setWatchModalBus(null)} className="text-gray-400 hover:text-gray-700 cursor-pointer p-1">✕</button>
+              </div>
+
+              {/* Honesty demo banner if not live GPS */}
+              {(watchModalBus.source === 'replay' || watchModalBus.source === 'simulated' || watchModalBus.currentLocation?.source === 'replay' || watchModalBus.currentLocation?.source === 'simulated') && (
+                <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-center gap-2 font-medium">
+                  <span className="text-base">🧪</span>
+                  <span>
+                    {watchModalBus.source === 'replay' ? '📼 Recorded Demo' : '🤖 Simulated Demo'}: You can test proximity alerts directly without a physical phone!
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-gray-700">
+                  {language === 'kn' ? 'ನಿಮ್ಮ ಗಮ್ಯಸ್ಥಾನ ನಿಲ್ದಾಣವನ್ನು ಆರಿಸಿ:' : 'Select your destination stop:'}
+                </label>
+
+                {(() => {
+                  const targetRoute = routes.find(r => String(r._id) === String(watchModalBus.assignedRoute?._id || watchModalBus.assignedRoute || watchModalBus.routeId || watchModalBus.route?._id || watchModalBus.route)) || watchModalBus.assignedRoute;
+                  const availableStops = (targetRoute?.stops || []).slice().sort((a, b) => (a.chainage || 0) - (b.chainage || 0));
+
+                  if (availableStops.length === 0) {
+                    return (
+                      <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-500 text-center">
+                        {language === 'kn' ? 'ಈ ಮಾರ್ಗಕ್ಕೆ ನಿಲ್ದಾಣಗಳು ಲಭ್ಯವಿಲ್ಲ.' : 'No confirmed stops stored for this route yet.'}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <select
+                      value={selectedWatchStopId}
+                      onChange={(e) => setSelectedWatchStopId(e.target.value)}
+                      className="w-full p-2.5 bg-white border border-gray-300 rounded-xl text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                    >
+                      {availableStops.map((st) => (
+                        <option key={st._id || st.id} value={st._id || st.id}>
+                          {st.name} {st.nameKannada ? `(${st.nameKannada})` : ''} {st.chainage ? `— ${Math.round(st.chainage)}m` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  );
+                })()}
+
+                <div className="bg-orange-50/60 p-3 rounded-xl border border-orange-100 text-[11px] text-gray-600 space-y-1">
+                  <div className="font-bold text-orange-900 flex items-center gap-1">
+                    <span>💡</span>
+                    <span>{language === 'kn' ? 'ಇದು ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ?' : 'How this works:'}</span>
+                  </div>
+                  <div>• <strong>~400m before</strong>: Gentle advance reminder</div>
+                  <div>• <strong>~100m before</strong>: High-contrast leave-now alert & chime</div>
+                  <div className="text-[10px] text-gray-500 pt-0.5">Keep this tab open while riding (screen wake-lock will prevent display sleep).</div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-2 border-t border-gray-100">
+                <button
+                  onClick={() => setWatchModalBus(null)}
+                  className="flex-1 py-2 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                >
+                  {language === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+                </button>
+                <button
+                  onClick={handleStartWatching}
+                  disabled={!selectedWatchStopId}
+                  className="flex-1 py-2 px-3 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-sm flex items-center justify-center gap-1.5"
+                >
+                  <span>🔔</span>
+                  <span>{language === 'kn' ? 'ವೀಕ್ಷಣೆ ಪ್ರಾರಂಭಿಸಿ' : 'Start Watching'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* About Data Research Modal */}
         {aboutDataOpen && (

@@ -11,6 +11,8 @@ import DriverPage from './pages/DriverPage';
 import ValidateTicket from './pages/ValidateTicket';
 import { LanguageProvider } from './context/LanguageContext';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
+import PWAReloadPrompt from './components/PWAReloadPrompt';
+import OfflineFallback from './components/OfflineFallback';
 import GlobalErrorBoundary from './components/GlobalErrorBoundary';
 
 function App() {
@@ -19,6 +21,7 @@ function App() {
       <LanguageProvider>
         <Router>
           <NetworkStatusBanner />
+          <PWAReloadPrompt />
           <Routes>
             <Route path="/" element={<PassengerMap />} />
             <Route path="/routes" element={<RouteInfo />} />
@@ -32,6 +35,7 @@ function App() {
             <Route path="/operator/login" element={<Navigate to="/admin/login" replace />} />
             <Route path="/operator/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/driver" element={<DriverPage />} />
+            <Route path="/offline" element={<OfflineFallback />} />
             {/* Redirect unknown routes */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

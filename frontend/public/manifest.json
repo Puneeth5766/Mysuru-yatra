@@ -1,28 +1,35 @@
 {
-  "short_name": "MysoreYatra",
-  "name": "Mysore Yatra - Royal Transit Network",
-  "description": "Live bus tracking, nearest stop discovery, and smart ticketing for Mysuru city commuters",
+  "short_name": "Mysuru Yatra",
+  "name": "Mysuru Yatra",
+  "description": "Smart transit tracking, nearest stop discovery, and ticketing for Mysuru city commuters",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "/pwa-192x192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "/logo.png",
+      "src": "/pwa-512x512.png",
       "type": "image/png",
       "sizes": "512x512"
     },
     {
-      "src": "/logo.png",
+      "src": "/pwa-512x512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
   "start_url": "/",
-  "background_color": "#0b1120",
-  "theme_color": "#d97706",
+  "scope": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
   "display": "standalone",
   "orientation": "portrait-primary",
   "categories": ["travel", "navigation", "transportation"],

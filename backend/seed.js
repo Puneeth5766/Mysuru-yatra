@@ -8,6 +8,7 @@ const Route = require('./models/Route');
 const Bus = require('./models/Bus');
 const Driver = require('./models/Driver');
 const Alert = require('./models/Alert');
+const Shift = require('./models/Shift');
 
 const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-bus-tracking';
 
@@ -198,6 +199,66 @@ async function seed() {
       route1851.provenanceNote = 'Recorded GPS trip, 1 Sep 2026';
       await route1851.save();
       console.log('Marked Route 1851 as real-depot.');
+    }
+
+    // Seed Demo Shifts for Demo Buses (Idempotent)
+    const demoShiftConfigs = [
+      {
+        busNumber: 'KA-09-F-1001',
+        name: 'Morning Shift',
+        daysOfWeek: [1, 2, 3, 4, 5, 6], // Mon-Sat
+        startTime: '06:00',
+        endTime: '14:00',
+        active: true
+      },
+      {
+        busNumber: 'KA-09-F-1001',
+        name: 'Evening Shift',
+        daysOfWeek: [1, 2, 3, 4, 5, 6], // Mon-Sat
+        startTime: '14:00',
+        endTime: '22:00',
+        active: true
+      },
+      {
+        busNumber: 'KA-09-F-1002',
+        name: 'General Shift',
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6], // Sun-Sat
+        startTime: '08:00',
+        endTime: '16:00',
+        active: true
+      }
+    ];
+
+    for (const sc of demoShiftConfigs) {
+      const bus = await Bus.findOne({ busNumber: sc.busNumber });
+      if (!bus) continue;
+
+      let shift = await Shift.findOne({
+        bus: bus._id,
+        startTime: sc.startTime,
+        endTime: sc.endTime
+      });
+
+      if (!shift) {
+        shift = await Shift.create({
+          bus: bus._id,
+          route: bus.assignedRoute || null,
+          name: sc.name,
+          daysOfWeek: sc.daysOfWeek,
+          startTime: sc.startTime,
+          endTime: sc.endTime,
+          active: sc.active,
+          timezone: 'Asia/Kolkata'
+        });
+        console.log(`Created demo shift for ${sc.busNumber}: ${sc.name} (${sc.startTime}-${sc.endTime})`);
+      } else {
+        shift.name = sc.name;
+        shift.daysOfWeek = sc.daysOfWeek;
+        shift.active = sc.active;
+        if (bus.assignedRoute) shift.route = bus.assignedRoute;
+        await shift.save();
+        console.log(`Updated demo shift for ${sc.busNumber}: ${sc.name} (${sc.startTime}-${sc.endTime})`);
+      }
     }
 
     // Seed initial service alerts for Mysuru if none exist

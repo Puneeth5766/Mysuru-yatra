@@ -13,7 +13,15 @@ const adminSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
-  }
+  },
+  pushSubscriptions: [{
+    endpoint: { type: String, required: true },
+    keys: {
+      p256dh: { type: String, required: true },
+      auth: { type: String, required: true }
+    },
+    createdAt: { type: Date, default: Date.now }
+  }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('Admin', adminSchema);

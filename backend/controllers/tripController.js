@@ -1,6 +1,7 @@
 const Trip = require('../models/Trip');
 const Bus = require('../models/Bus');
 const socketService = require('../services/socketService');
+const heartbeatService = require('../services/heartbeatService');
 
 /**
  * Driver endpoint to start a trip
@@ -38,6 +39,9 @@ exports.startTrip = async (req, res) => {
     });
 
     await trip.save();
+
+    // Record trip start in heartbeat service for real driver
+    heartbeatService.recordTripStart(bus, trip);
 
     // Set bus live status to 'live'
     bus.liveStatus = 'live';
@@ -99,6 +103,9 @@ exports.endTrip = async (req, res) => {
     trip.status = 'ended';
     trip.endTime = new Date();
     await trip.save();
+
+    // Record trip end in heartbeat service
+    heartbeatService.recordTripEnd(bus, trip);
 
     // Handoff back to simulator
     bus.liveStatus = 'simulated';

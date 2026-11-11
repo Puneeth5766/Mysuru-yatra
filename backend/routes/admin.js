@@ -9,6 +9,8 @@ const auth = require('../middleware/authMiddleware');
 const alertController = require('../controllers/alertController');
 const driverController = require('../controllers/driverController');
 const exportController = require('../controllers/exportController');
+const shiftController = require('../controllers/shiftController');
+const monitoringAlertController = require('../controllers/monitoringAlertController');
 const { validateAdminAuth } = require('../middleware/validationMiddleware');
 
 router.post('/signup', validateAdminAuth, adminController.signup);
@@ -64,11 +66,41 @@ router.put('/replay/settings', auth, (req, res) => {
   res.status(200).json({ message: 'Replay settings updated', status });
 });
 
-// WP7: Service Alert Administration (Admin only)
+// WP7: Service Alert Administration (Passenger Advisories - Admin only)
 router.get('/alerts', auth, alertController.getAdminAlerts);
 router.post('/alerts', auth, alertController.createAlert);
 router.put('/alerts/:id', auth, alertController.updateAlert);
 router.delete('/alerts/:id', auth, alertController.deleteAlert);
+
+// Driver Monitoring Alerts (Admin only)
+router.get('/monitoring/alerts', auth, monitoringAlertController.listAlerts);
+router.post('/monitoring/alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.patch('/monitoring/alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.post('/monitoring/alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+router.patch('/monitoring/alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+
+// Demo fault simulation (Admin only dev tool)
+router.post('/demo/fault/simulate', auth, monitoringAlertController.simulateFault);
+
+// Aliases for driver-monitoring alert endpoints
+router.get('/driver-alerts', auth, monitoringAlertController.listAlerts);
+router.post('/driver-alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.patch('/driver-alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.post('/driver-alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+router.patch('/driver-alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+router.post('/alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.patch('/alerts/:id/acknowledge', auth, monitoringAlertController.acknowledgeAlert);
+router.post('/alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+router.patch('/alerts/:id/resolve', auth, monitoringAlertController.resolveAlert);
+
+// Shift Schedules per Bus (Admin only)
+router.post('/buses/:busId/shifts', auth, shiftController.createShift);
+router.get('/buses/:busId/shifts', auth, shiftController.listShifts);
+router.get('/shifts', auth, shiftController.listShifts);
+router.post('/shifts', auth, shiftController.createShift);
+router.get('/shifts/:id', auth, shiftController.getShift);
+router.put('/shifts/:id', auth, shiftController.updateShift);
+router.delete('/shifts/:id', auth, shiftController.deleteShift);
 
 // WP8: Driver Profile & Bus-to-Driver Assignment (Admin only)
 router.get('/drivers', auth, driverController.getDrivers);
@@ -82,5 +114,35 @@ router.post('/drivers/unassign', auth, driverController.unassignDriver);
 // WP8: Operations Data Export Engine (Admin only)
 router.get('/export', auth, exportController.getExportSummary);
 router.get('/export/:type', auth, exportController.exportData);
+
+// Admin Web Push Notifications (Monitoring Alerts)
+const pushNotificationService = require('../services/pushNotificationService');
+
+router.get('/push/public-key', auth, (req, res) => {
+  res.status(200).json({
+    publicKey: pushNotificationService.getPublicKey(),
+    available: pushNotificationService.isPushAvailable()
+  });
+});
+
+router.post('/push/subscribe', auth, async (req, res) => {
+  try {
+    const adminId = req.admin?.id || req.admin?._id;
+    const result = await pushNotificationService.subscribeAdmin(adminId, req.body.subscription);
+    res.status(200).json(result);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+router.post('/push/unsubscribe', auth, async (req, res) => {
+  try {
+    const adminId = req.admin?.id || req.admin?._id;
+    const result = await pushNotificationService.unsubscribeAdmin(adminId, req.body.endpoint);
+    res.status(200).json(result);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
 
 module.exports = router;

@@ -40,7 +40,7 @@ const corsOptions = {
     return callback(new Error(`CORS policy rejection: Origin ${origin} is not allowed.`));
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 };
 
@@ -70,7 +70,14 @@ app.use('/api/driver', driverRoutes);
 // Serve compiled frontend in production
 if (NODE_ENV === 'production') {
   const distPath = path.join(__dirname, '../frontend/dist');
-  app.use(express.static(distPath));
+  app.use(express.static(distPath, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('sw.js') || filePath.endsWith('registerSW.js')) {
+        res.setHeader('Service-Worker-Allowed', '/');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    }
+  }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
     res.sendFile(path.join(distPath, 'index.html'));
@@ -127,6 +134,10 @@ if (process.env.NODE_ENV !== 'test') {
       // Start background trip monitor (auto-ends 5m inactive trips, flags 60s signal-lost)
       const tripMonitorService = require('./services/tripMonitorService');
       tripMonitorService.start(10000); // Check every 10 seconds
+
+      // Start driver monitoring watchdog
+      const watchdogService = require('./services/watchdogService');
+      watchdogService.start();
 
       // Start HTTP & Socket server
       server.listen(PORT, () => {

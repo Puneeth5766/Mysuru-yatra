@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
 import RouteManager from '../components/RouteManager';
 import BusManager from '../components/BusManager';
 import AdminBookings from '../components/AdminBookings';
@@ -10,6 +11,8 @@ import AdminAlerts from '../components/AdminAlerts';
 import AdminFleetDashboard from '../components/AdminFleetDashboard';
 import AdminDriverAssignment from '../components/AdminDriverAssignment';
 import AdminDataExport from '../components/AdminDataExport';
+import AdminMonitoringAlerts from '../components/AdminMonitoringAlerts';
+import InstallButton from '../components/InstallButton';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -54,6 +57,7 @@ function AdminDashboard() {
   const [token, setToken] = useState(null);
   const [activeTab, setActiveTab] = useState('fleet');
   const [routes, setRoutes] = useState([]);
+  const [openAlertsCount, setOpenAlertsCount] = useState(0);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/public/routes`)
@@ -83,6 +87,53 @@ function AdminDashboard() {
     return () => window.removeEventListener('admin_auth_expired', handleAuthExpired);
   }, [navigate]);
 
+  // Fetch open alerts count & listen for live socket count updates
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchCount = () => {
+      fetch(`${API_BASE}/api/admin/monitoring/alerts?status=open`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (Array.isArray(data.alerts)) {
+            setOpenAlertsCount(data.alerts.length);
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchCount();
+
+    const socket = io(API_BASE, {
+      auth: { token: `Bearer ${token}` }
+    });
+
+    socket.on('connect', () => {
+      socket.emit('authenticate:admin', { token });
+      fetchCount();
+    });
+
+    socket.on('alert:raised', (alert) => {
+      if (alert?.status === 'open') {
+        setOpenAlertsCount(prev => prev + 1);
+      }
+    });
+
+    socket.on('alert:resolved', () => {
+      fetchCount();
+    });
+
+    socket.on('alert:recovered', () => {
+      fetchCount();
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [token]);
+
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
     navigate('/admin/login');
@@ -103,6 +154,17 @@ function AdminDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
+            {openAlertsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('monitoring')}
+                className="bg-red-600 hover:bg-red-700 text-white font-black px-2.5 py-1 text-xs rounded-full flex items-center gap-1.5 shadow-xs cursor-pointer animate-pulse transition-transform active:scale-95"
+                title="View Active Driver Monitoring Alerts"
+              >
+                <span>🚨</span>
+                <span>{openAlertsCount} Driver Alert{openAlertsCount !== 1 ? 's' : ''}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate('/')}
@@ -112,6 +174,7 @@ function AdminDashboard() {
               <span>🗺️</span>
               <span>Live Mysuru Map</span>
             </button>
+            <InstallButton variant="header" />
             <LanguageToggle compact={true} />
             <button 
               type="button"
@@ -147,6 +210,21 @@ function AdminDashboard() {
           >
             <span>🚍</span>
             <span>Fleet Operations</span>
+          </button>
+          <button 
+            type="button"
+            onClick={() => setActiveTab('monitoring')}
+            className={`px-3.5 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${
+              activeTab === 'monitoring' ? 'bg-red-700 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 shadow-2xs'
+            }`}
+          >
+            <span>🚨</span>
+            <span>Driver Alerts</span>
+            {openAlertsCount > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${activeTab === 'monitoring' ? 'bg-white text-red-700' : 'bg-red-600 text-white'}`}>
+                {openAlertsCount}
+              </span>
+            )}
           </button>
           <button 
             type="button"
@@ -264,6 +342,16 @@ function AdminDashboard() {
             </div>
           )}
 
+          {/* TAB: DRIVER MONITORING & COMPLIANCE ALERTS */}
+          {activeTab === 'monitoring' && (
+            <div className="w-full">
+              <AdminMonitoringAlerts
+                token={token}
+                onLocateBus={() => setActiveTab('map')}
+              />
+            </div>
+          )}
+
           {/* TAB 2: DRIVER ROSTER & ASSIGNMENTS */}
           {activeTab === 'drivers' && (
             <div className="w-full">
@@ -303,7 +391,7 @@ function AdminDashboard() {
             </div>
           )}
 
-          {/* TAB 7: SERVICE ALERTS */}
+          {/* TAB 7: SERVICE ALERTS (PASSENGER ADVISORIES) */}
           {activeTab === 'alerts' && (
             <div className="w-full">
               <AdminAlerts routes={routes} token={token} />
@@ -323,4 +411,3 @@ function AdminDashboard() {
 }
 
 export default AdminDashboard;
-

@@ -1,7 +1,10 @@
 const Trip = require('../models/Trip');
 const Bus = require('../models/Bus');
+const Shift = require('../models/Shift');
 const LocationLog = require('../models/LocationLog');
 const socketService = require('../services/socketService');
+const heartbeatService = require('../services/heartbeatService');
+const alertService = require('../services/alertService');
 const { getDistanceFromLatLonInKm, deg2rad } = require('../utils/etaCalculator');
 
 function calculateBearing(startLat, startLng, destLat, destLng) {
@@ -327,6 +330,10 @@ exports.ingestLocation = async (req, res) => {
       socketService.broadcastLocationUpdate(payload);
 
       console.log(`[Location Ingested] Bus ${bus.busNumber}: Accepted ${acceptedLogs.length} ping(s), Rejected ${rejectedPings.length}. Position: (${latestLog.latitude.toFixed(5)}, ${latestLog.longitude.toFixed(5)}), Speed: ${latestLog.speed} km/h, Heading: ${latestLog.heading}°`);
+
+      // 5. Update Heartbeat / Last-Seen state for real driver
+      const clientStatus = req.body.clientStatus || (rawPings[0] && rawPings[0].clientStatus) || 'ok';
+      heartbeatService.recordDriverPing(bus, latestLog, clientStatus);
     }
 
     res.status(200).json({
@@ -339,5 +346,48 @@ exports.ingestLocation = async (req, res) => {
   } catch (error) {
     console.error('[Location Ingestion Error]:', error);
     res.status(500).json({ message: 'Server error processing location pings', error: error.message });
+  }
+};
+
+/**
+ * Driver endpoint to report lightweight client status events:
+ * 'ok', 'permission_denied', 'position_unavailable', or 'timeout'.
+ */
+exports.reportDriverStatus = async (req, res) => {
+  try {
+    const bus = req.bus;
+    const rawStatus = req.body.status || req.body.clientStatus;
+
+    if (!rawStatus) {
+      return res.status(400).json({ message: 'Missing client status in request body' });
+    }
+
+    const state = heartbeatService.recordDriverStatus(bus, rawStatus);
+
+    // If permission is denied, proactively raise PERMISSION_DENIED alert
+    if (state.clientStatus === 'permission_denied') {
+      const activeShift = await Shift.findOne({ bus: bus._id, active: true });
+      const dedupKey = `PERMISSION_DENIED:${bus._id}:${new Date().toISOString().slice(0, 10)}`;
+
+      await alertService.raise({
+        type: alertService.ALERT_TYPES.PERMISSION_DENIED,
+        bus: bus._id,
+        route: bus.assignedRoute ? (bus.assignedRoute._id || bus.assignedRoute) : null,
+        shift: activeShift ? activeShift._id : null,
+        driverCodeRef: bus._id.toString(),
+        message: `Driver on Bus ${bus.busNumber} reported geolocation permission denied.`,
+        severity: 'critical',
+        dedupKey
+      });
+    }
+
+    res.status(200).json({
+      message: 'Driver status recorded successfully',
+      clientStatus: state.clientStatus,
+      timestamp: state.lastPingTime
+    });
+  } catch (error) {
+    console.error('[Report Driver Status Error]:', error);
+    res.status(500).json({ message: 'Server error updating driver status', error: error.message });
   }
 };

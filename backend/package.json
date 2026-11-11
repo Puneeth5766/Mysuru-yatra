@@ -21,6 +21,8 @@
     "test:wp7": "node --test tests/wp7.test.js",
     "test:wp8": "node --test tests/wp8.test.js",
     "test:wp9": "node --test tests/wp9.test.js",
+    "test:monitoring": "node --test tests/driverMonitoring.test.js",
+    "test:stop-alert": "node --test tests/stopAlert.test.js",
     "test": "node --test tests/pipeline.test.js tests/wp3.test.js tests/wp4.test.js tests/wp5.test.js tests/wp6.test.js tests/wp7.test.js tests/wp8.test.js tests/wp9.test.js",
     "export:training": "node scripts/exportTrainingData.js",
     "ml:train": "python ../ml_service/scripts/train.py",
@@ -43,6 +45,7 @@
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
+    "web-push": "^4.0.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
