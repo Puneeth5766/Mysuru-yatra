@@ -63,3 +63,13 @@ body {
 .bus-marker {
   transition: transform 3000ms linear;
 }
+
+/* Optimized stop marker styles */
+.stop-marker-optimized {
+  cursor: pointer;
+  will-change: transform;
+}
+.searched-stop-marker-container {
+  cursor: pointer;
+  z-index: 1000 !important;
+}

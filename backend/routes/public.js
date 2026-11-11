@@ -9,26 +9,123 @@ const passengerController = require('../controllers/passengerController');
 const { limitPublicLookupRate } = require('../middleware/rateLimiter');
 const { validateCoordinates, validateStopSearch } = require('../middleware/validationMiddleware');
 
+// Mysuru Kannada landmark translations fallback dictionary
+const KANNADA_FALLBACK = {
+  'city bus station (cbs)': 'ನಗರ ಬಸ್ ನಿಲ್ದಾಣ (CBS)',
+  'city bus stand': 'ನಗರ ಬಸ್ ನಿಲ್ದಾಣ (CBS)',
+  'ksrtc suburb bus stand': 'ಕೆ.ಎಸ್.ಆರ್.ಟಿ.ಸಿ ಸಬರ್ಬ್ ಬಸ್ ನಿಲ್ದಾಣ',
+  'suburban bus stand': 'ಕೆ.ಎಸ್.ಆರ್.ಟಿ.ಸಿ ಸಬರ್ಬ್ ಬಸ್ ನಿಲ್ದಾಣ',
+  'mysore railway station': 'ಮೈಸೂರು ರೈಲ್ವೇ ನಿಲ್ದಾಣ',
+  'mysore palace': 'ಮೈಸೂರು ಅರಮನೆ',
+  'metropole circle': 'ಮೆಟ್ರೋಪೋಲ್ ವೃತ್ತ',
+  'ramaswamy circle': 'ರಾಮಸ್ವಾಮಿ ವೃತ್ತ',
+  'vontikoppal temple': 'ವಂಟಿಕೊಪ್ಪಲ್ ದೇವಸ್ಥಾನ',
+  'hinkal flyover / signal': 'ಹಿನಕಲ್ ಸಿಗ್ನಲ್',
+  'infosys campus gate': 'ಇನ್ಫೋಸಿಸ್ ಗೇಟ್',
+  'infosys campus': 'ಇನ್ಫೋಸಿಸ್ ಗೇಟ್',
+  'm.i.t college': 'ಎಂ.ಐ.ಟಿ ಕಾಲೇಜು',
+  'vani vilas market': 'ವಾಣಿ ವಿಲಾಸ ಮಾರುಕಟ್ಟೆ',
+  'saraswathipuram 1st main': 'ಸರಸ್ವತಿಪುರಂ',
+  'panchavati': 'ಪಂಚವಟಿ',
+  'yelawala bus stand': 'ಇಲವಾಲ ಬಸ್ ನಿಲ್ದಾಣ',
+  'sharadadevi nagar': 'ಶಾರದಾದೇವಿ ನಗರ',
+  'nanjangud bus terminal': 'ನಂಜನಗೂಡು ಬಸ್ ನಿಲ್ದಾಣ',
+  'hebbal industrial area': 'ಹೆಬ್ಬಾಳ್ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ',
+  'mysore zoo gate': 'ಮೈಸೂರು ಮೃಗಾಲಯ',
+  'mysore zoo': 'ಮೈಸೂರು ಮೃಗಾಲಯ',
+  'srirangapatna bus stand': 'ಶ್ರೀರಂಗಪಟ್ಟಣ',
+  'j.p nagar last stop': 'ಜೆ.ಪಿ ನಗರ',
+  'kadakola station': 'ಕಡಕೋಳ',
+  'agrahara circle': 'ಅಗ್ರಹಾರ ವೃತ್ತ',
+  'bannimantap depot': 'ಬನ್ನಿಮಂಟಪ ಘಟಕ',
+  'gaddige hunsur rd': 'ಗದ್ದಿಗೆ',
+  'bogadi ring road': 'ಬೋಗಾದಿ ರಿಂಗ್ ರಸ್ತೆ',
+  'nie college campus': 'ಎನ್‌ಐ‌ಇ ಕಾಲೇಜು',
+  'karanji lake entrance': 'ಕಾರಂಜಿ ಕೆರೆ',
+  'jayalakshmipuram': 'ಜಯಲಕ್ಷ್ಮಿಪುರಂ',
+  'sri rampura water tank': 'ಶ್ರೀ ರಾಮ್‌ಪುರ',
+  't. narasipura bus terminal': 'ಟಿ. ನರಸೀಪುರ ಬಸ್ ನಿಲ್ದಾಣ',
+  'tirumakudalu circle': 'ತಿರುಮಲಕೂಡಲು ವೃತ್ತ',
+  'b.e.m.l nagar': 'ಬಿ.ಇ.ಎಂ.ಎಲ್ ನಗರ',
+  'chamundeshwari temple': 'ಚಾಮುಂಡೇಶ್ವರಿ ದೇವಸ್ಥಾನ',
+  'chamundi hill temple': 'ಚಾಮುಂಡೇಶ್ವರಿ ದೇವಸ್ಥಾನ',
+  'gokulam park': 'ಗೋಕುಲಂ ಪಾರ್ಕ್',
+  'gokulam': 'ಗೋಕುಲಂ ಪಾರ್ಕ್',
+  'pandavapura station': 'ಪಾಂಡವಪುರ',
+  'baby mutt': 'ಬೇಬಿ ಮಠ',
+  'l&t factory gate': 'ಎಲ್&ಟಿ ಗೇಟ್',
+  'kuvempunagar bus depot': 'ಕುವೆಂಪುನಗರ',
+  'kuvempunagar': 'ಕುವೆಂಪುನಗರ',
+  'vijayanagar 3rd stage': 'ವಿಜಯನಗರ 3ನೇ ಹಂತ',
+  'hardinje circle': 'ಹಾರ್ದಿಂಜ್ ವೃತ್ತ',
+  'foothill nandi road': 'ಬೆಟ್ಟದ ಅಡಿಭಾಗ',
+  'chamundi foothills': 'ಚಾಮುಂಡಿ ಬೆಟ್ಟದ ತಪ್ಪಲು',
+  'exhibition grounds': 'ದಸರಾ ವಸ್ತುಪ್ರದರ್ಶನ ಮೈದಾನ'
+};
+
+function getKannadaFallback(name, existingKn) {
+  if (existingKn && String(existingKn).trim()) return String(existingKn).trim();
+  const lower = String(name || '').toLowerCase().trim();
+  if (KANNADA_FALLBACK[lower]) return KANNADA_FALLBACK[lower];
+  for (const [key, val] of Object.entries(KANNADA_FALLBACK)) {
+    if (lower.includes(key)) return val;
+  }
+  return null;
+}
+
 // Helper to format a public route object without exposing raw depot identifiers
 async function formatPublicRoute(route) {
-  const confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+  let stopDocs = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+  if (!stopDocs || stopDocs.length === 0) {
+    stopDocs = await Stop.find({ route: route._id }).sort({ chainage: 1 });
+  }
 
-  const stops = confirmedStops.length > 0
-    ? confirmedStops.map(s => ({
+  let stops = [];
+  if (stopDocs && stopDocs.length > 0) {
+    stops = stopDocs.map(s => {
+      const lat = s.location?.latitude ?? s.latitude;
+      const lon = s.location?.longitude ?? s.longitude;
+      return {
         id: s._id,
+        _id: s._id,
         name: s.name,
-        nameKannada: s.nameKannada,
-        location: s.location,
-        chainage: s.chainage,
-        type: s.type
-      }))
-    : (route.stops || []).map(s => ({
-        id: s._id,
+        nameKannada: getKannadaFallback(s.name, s.nameKannada),
+        location: { latitude: lat, longitude: lon },
+        latitude: lat,
+        longitude: lon,
+        chainage: s.chainage || 0,
+        type: s.type || 'regular'
+      };
+    }).filter(s => s.latitude && s.longitude);
+  } else if (route.stops && route.stops.length > 0) {
+    stops = route.stops.map(s => {
+      const lat = s.latitude ?? s.location?.latitude;
+      const lon = s.longitude ?? s.location?.longitude;
+      return {
+        id: s._id || s.id,
+        _id: s._id || s.id,
         name: s.name,
-        location: { latitude: s.latitude, longitude: s.longitude },
-        chainage: 0,
-        type: 'regular'
-      }));
+        nameKannada: getKannadaFallback(s.name, s.nameKannada),
+        location: { latitude: lat, longitude: lon },
+        latitude: lat,
+        longitude: lon,
+        chainage: s.chainage || 0,
+        type: s.type || 'regular'
+      };
+    }).filter(s => s.latitude && s.longitude);
+  }
+
+  // Generate geometry coordinates if missing but stops are present
+  let geometry = route.geometry?.coordinates && route.geometry.coordinates.length > 0
+    ? { type: 'LineString', coordinates: route.geometry.coordinates }
+    : null;
+
+  if (!geometry && stops.length > 1) {
+    geometry = {
+      type: 'LineString',
+      coordinates: stops.map(s => [s.longitude, s.latitude])
+    };
+  }
 
   return {
     _id: route._id,
@@ -41,9 +138,7 @@ async function formatPublicRoute(route) {
     totalLengthMeters: route.totalLengthMeters || 0,
     startPoint: route.startPoint,
     endPoint: route.endPoint,
-    geometry: route.geometry?.coordinates && route.geometry.coordinates.length > 0
-      ? { type: 'LineString', coordinates: route.geometry.coordinates }
-      : null,
+    geometry,
     stops
   };
 }
@@ -91,9 +186,12 @@ router.get('/routes/:id/etas', async (req, res) => {
     const buses = await Bus.find({ assignedRoute: route._id, status: 'active' });
     const targetBus = buses.find(b => b.currentLocation);
 
-    // Fetch confirmed stops first, fallback to route.stops
-    const confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
-    const stopsToEstimate = confirmedStops.length > 0 ? confirmedStops : route.stops;
+    // Fetch confirmed stops first, fallback to all route stops, fallback to route.stops
+    let confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+    if (!confirmedStops || confirmedStops.length === 0) {
+      confirmedStops = await Stop.find({ route: route._id }).sort({ chainage: 1 });
+    }
+    const stopsToEstimate = (confirmedStops && confirmedStops.length > 0) ? confirmedStops : (route.stops || []);
 
     const isReal = route.dataSource === 'real-depot';
 
@@ -185,7 +283,10 @@ router.get('/routes/:id/segments', async (req, res) => {
     const route = await Route.findById(req.params.id);
     if (!route) return res.status(404).json({ message: 'Route not found' });
 
-    const confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+    let confirmedStops = await Stop.find({ route: route._id, confirmed: true }).sort({ chainage: 1 });
+    if (!confirmedStops || confirmedStops.length === 0) {
+      confirmedStops = await Stop.find({ route: route._id }).sort({ chainage: 1 });
+    }
     const segments = getRouteSegments(route, confirmedStops);
 
     const totalMovingSec = segments.reduce((sum, s) => sum + (s.typicalMovingSeconds || 0), 0);
@@ -217,7 +318,6 @@ router.get('/routes/:id/segments', async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-
 
 // WP7: Public Service Alerts
 router.get('/alerts', alertController.getPublicAlerts);

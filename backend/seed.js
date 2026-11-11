@@ -9,7 +9,7 @@ const Bus = require('./models/Bus');
 const Driver = require('./models/Driver');
 const Alert = require('./models/Alert');
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/smart-bus-tracking';
+const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/smart-bus-tracking';
 
 const demoDrivers = [
   {
@@ -74,80 +74,48 @@ const demoDrivers = [
   }
 ];
 
-const demoRoutes = [
-  {
-    name: 'Chamundi Express (Demo)',
-    displayName: 'Chamundi Express (Demo)',
-    startPoint: 'Mysore Palace',
-    endPoint: 'Chamundi Hill Temple',
-    dataSource: 'demo',
-    directionLabel: 'Outbound to Chamundi Hill',
-    provenanceNote: 'Simulated demonstration route',
-    stopsPending: false,
-    stops: [
-      { name: 'Mysore Palace', nameKannada: 'ಮೈಸೂರು ಅರಮನೆ', latitude: 12.3051, longitude: 76.6552 },
-      { name: 'Exhibition Grounds', nameKannada: 'ದಸರಾ ವಸ್ತುಪ್ರದರ್ಶನ ಮೈದಾನ', latitude: 12.3015, longitude: 76.6610 },
-      { name: 'Mysore Zoo', nameKannada: 'ಶ್ರೀ ಚಾಮರಾಜೇಂದ್ರ ಮೃಗಾಲಯ', latitude: 12.3022, longitude: 76.6668 },
-      { name: 'Chamundi Foothills', nameKannada: 'ಚಾಮುಂಡಿ ಬೆಟ್ಟದ ತಪ್ಪಲು', latitude: 12.2880, longitude: 76.6710 },
-      { name: 'Chamundi Hill Temple', nameKannada: 'ಶ್ರೀ ಚಾಮುಂಡೇಶ್ವರಿ ದೇವಾಲಯ', latitude: 12.2724, longitude: 76.6710 }
-    ]
-  },
-  {
-    name: 'Heritage Ring (Demo)',
-    displayName: 'Heritage Ring (Demo)',
-    startPoint: 'City Bus Stand',
-    endPoint: 'Infosys Campus',
-    dataSource: 'demo',
-    directionLabel: 'Northbound to Hebbal/Infosys',
-    provenanceNote: 'Simulated demonstration route',
-    stopsPending: false,
-    stops: [
-      { name: 'City Bus Stand', nameKannada: 'ಸಿಟಿ ಬಸ್ ನಿಲ್ದಾಣ (CBS)', latitude: 12.3086, longitude: 76.6531 },
-      { name: 'Mysore Railway Station', nameKannada: 'ಮೈಸೂರು ರೈಲ್ವೆ ನಿಲ್ದಾಣ', latitude: 12.3160, longitude: 76.6450 },
-      { name: 'Yadavagiri Industrial Area', nameKannada: 'ಯಾದವಗಿರಿ ಕೈಗಾರಿಕಾ ಪ್ರದೇಶ', latitude: 12.3290, longitude: 76.6380 },
-      { name: 'Hebbal Industrial Estate', nameKannada: 'ಹೆಬ್ಬಾಳ ಇಂಡಸ್ಟ್ರಿಯಲ್ ಎಸ್ಟೇಟ್', latitude: 12.3550, longitude: 76.6150 },
-      { name: 'Infosys Campus Gate 1', nameKannada: 'ಇನ್ಫೋಸಿಸ್ ಕ್ಯಾಂಪಸ್ ಗೇಟ್ 1', latitude: 12.3680, longitude: 76.5960 }
-    ]
-  }
-];
-
 async function seed() {
   console.log('----------------------------------------------------');
-  console.log('MYSORE YATRA - DATABASE DEMO SEEDER');
+  console.log('MYSORE YATRA - DATABASE SEEDER');
   console.log('----------------------------------------------------');
 
   await mongoose.connect(MONGO_URI);
   console.log('Connected to MongoDB.');
 
   try {
-    for (const rData of demoRoutes) {
-      let route = await Route.findOne({ name: rData.name });
-      if (!route) {
-        route = await Route.create(rData);
-        console.log(`Created demo route: ${route.name}`);
-      } else {
-        route.dataSource = 'demo';
-        route.displayName = rData.displayName;
-        route.provenanceNote = rData.provenanceNote;
-        route.stopsPending = false;
-        await route.save();
-        console.log(`Updated demo route: ${route.name}`);
-      }
+    // Purge previous sample demo routes to keep only actual/real datasets
+    const oldDemoRoutes = await Route.find({
+      $or: [
+        { dataSource: 'demo' },
+        { name: 'Chamundi Express (Demo)' },
+        { name: 'Heritage Ring (Demo)' }
+      ]
+    });
+    if (oldDemoRoutes.length > 0) {
+      const demoIds = oldDemoRoutes.map(r => r._id);
+      await Route.deleteMany({ _id: { $in: demoIds } });
+      console.log(`Purged ${oldDemoRoutes.length} previous sample demo route(s) (Chamundi Express / Heritage Ring).`);
     }
 
-    const r1 = await Route.findOne({ name: 'Chamundi Express (Demo)' });
-    const r2 = await Route.findOne({ name: 'Heritage Ring (Demo)' });
+    // Locate primary real route (e.g. Route 1851 or actual imported route)
+    const primaryRealRoute = await Route.findOne({
+      $or: [
+        { name: 'Depot Route 1851 (Imported)' },
+        { name: '1851' },
+        { dataSource: 'real-depot' }
+      ]
+    });
 
-    const demoBuses = [
+    const fleetBuses = [
       {
         busNumber: 'KA-09-F-1001',
-        assignedRoute: r1 ? r1._id : null,
+        assignedRoute: primaryRealRoute ? primaryRealRoute._id : null,
         status: 'active',
         liveStatus: 'simulated'
       },
       {
         busNumber: 'KA-09-F-1002',
-        assignedRoute: r2 ? r2._id : null,
+        assignedRoute: primaryRealRoute ? primaryRealRoute._id : null,
         status: 'active',
         liveStatus: 'simulated'
       },
@@ -159,16 +127,16 @@ async function seed() {
       }
     ];
 
-    for (const bData of demoBuses) {
+    for (const bData of fleetBuses) {
       let bus = await Bus.findOne({ busNumber: bData.busNumber });
       if (!bus) {
         bus = await Bus.create(bData);
-        console.log(`Created demo bus: ${bus.busNumber}`);
+        console.log(`Created fleet bus: ${bus.busNumber}`);
       } else {
         bus.status = bData.status;
         if (bData.assignedRoute) bus.assignedRoute = bData.assignedRoute;
         await bus.save();
-        console.log(`Updated demo bus: ${bus.busNumber}`);
+        console.log(`Updated fleet bus: ${bus.busNumber}`);
       }
     }
 

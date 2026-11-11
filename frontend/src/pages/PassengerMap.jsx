@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import { io } from 'socket.io-client';
@@ -15,6 +15,12 @@ import ServiceAlertsBanner from '../components/ServiceAlertsBanner';
 import StopSearchBar from '../components/StopSearchBar';
 import NextBusAtStopDrawer from '../components/NextBusAtStopDrawer';
 import NetworkErrorState from '../components/NetworkErrorState';
+import {
+  MYSURU_VERIFIED_STOPS,
+  smoothRouteCoordinates,
+  getRouteColor,
+  enrichRouteWithStops
+} from '../utils/mysuruTransitData';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -108,7 +114,7 @@ const getBusIcon = (busNumber, bearing = 0, liveStatus = 'simulated', source = '
 };
 
 /**
- * Passenger Location Marker (Blue pulsing circle)
+ * Passenger Location Marker (Pulsing orange-amber circle)
  */
 const userLocationIcon = L.divIcon({
   className: 'user-marker-container',
@@ -121,6 +127,68 @@ const userLocationIcon = L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
+
+/**
+ * Prominent Searched Bus Stand Pin Marker with animated halo and label
+ */
+const createSearchedStopIcon = (displayName) => L.divIcon({
+  className: 'searched-stop-marker-container',
+  html: `
+    <div style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translate(-50%, -100%);">
+      <div style="background: #0f172a; color: #fbbf24; border: 1.5px solid #d97706; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.35); margin-bottom: 2px; display: flex; align-items: center; gap: 4px;">
+        <span>🚏</span>
+        <span>${displayName}</span>
+      </div>
+      <div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
+        <div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background: rgba(234, 88, 12, 0.45); animation: ping 1.3s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+        <div style="position: relative; width: 22px; height: 22px; border-radius: 50%; background: #ea580c; border: 2.5px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.45); color: white; font-size: 11px; font-weight: bold;">
+          ●
+        </div>
+      </div>
+      <div style="width: 2px; height: 5px; background: #ea580c;"></div>
+    </div>
+  `,
+  iconSize: [32, 44],
+  iconAnchor: [16, 44],
+});
+
+/**
+ * Lightweight, optimized stop markers
+ */
+const createStopIcon = (isSelected, isTerminal, color = '#ea580c', seqNum = null) => {
+  const size = isSelected ? 16 : (isTerminal ? 13 : 10);
+  const bg = isSelected ? '#f59e0b' : color;
+  const border = isSelected ? '2px solid #ffffff' : '1.5px solid #ffffff';
+  const shadow = isSelected
+    ? '0 0 0 3px rgba(245, 158, 11, 0.4), 0 2px 5px rgba(0,0,0,0.35)'
+    : '0 1px 3px rgba(0,0,0,0.3)';
+
+  const innerContent = seqNum !== null
+    ? `<span style="font-size: 8px; font-weight: 800; color: white;">${seqNum}</span>`
+    : '';
+
+  return L.divIcon({
+    className: 'stop-marker-optimized',
+    html: `
+      <div style="
+        width: ${size}px;
+        height: ${size}px;
+        background: ${bg};
+        border: ${border};
+        border-radius: ${isTerminal && !seqNum ? '4px' : '50%'};
+        box-shadow: ${shadow};
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: translate(-50%, -50%);
+      ">
+        ${innerContent}
+      </div>
+    `,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2]
+  });
+};
 
 function MapController({ flyTarget }) {
   const map = useMap();
@@ -157,6 +225,10 @@ export default function PassengerMap() {
   const [now, setNow] = useState(Date.now());
   const [aboutDataOpen, setAboutDataOpen] = useState(false);
   const [routeEtas, setRouteEtas] = useState({});
+
+  // Legend visibility & position state (slidable to left & minimizable)
+  const [legendMinimized, setLegendMinimized] = useState(false);
+  const [legendClosed, setLegendClosed] = useState(false);
 
   // WP7 Passenger Experience states
   const [passengerLocation, setPassengerLocation] = useState(null);
@@ -195,9 +267,9 @@ export default function PassengerMap() {
     setDeferredPrompt(null);
   };
 
-  // Clock ticker for elapsed time
+  // Clock ticker for elapsed time (throttled to 4s)
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 3000);
+    const timer = setInterval(() => setNow(Date.now()), 4000);
     return () => clearInterval(timer);
   }, []);
 
@@ -234,7 +306,9 @@ export default function PassengerMap() {
         throw new Error(`Server returned error: Routes (${routesRes.status}), Buses (${busesRes.status})`);
       }
 
-      setRoutes(await routesRes.json());
+      const routesData = await routesRes.json();
+      setRoutes(routesData);
+
       const busesData = await busesRes.json();
       const busMap = {};
       busesData.forEach(b => {
@@ -344,7 +418,7 @@ export default function PassengerMap() {
         }
         return changed ? next : prev;
       });
-    }, 4000);
+    }, 5000);
 
     return () => clearInterval(staleChecker);
   }, []);
@@ -387,11 +461,10 @@ export default function PassengerMap() {
       (err) => {
         console.warn('Geolocation error:', err);
         setIsLocating(false);
-        // Fallback for desktop/denied permission: center on City Bus Stand
         setLocationNotice(language === 'kn'
-          ? 'ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಸಿಟಿ ಬಸ್ ನಿಲ್ದಾಣವನ್ನು ಆಯ್ದುಕೊಳ್ಳಲಾಗಿದೆ.'
-          : 'Location permission denied. Defaulting to City Bus Stand.');
-        setFlyTarget([12.3086, 76.6531]);
+          ? 'ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ನಗರ ಬಸ್ ನಿಲ್ದಾಣವನ್ನು ಆಯ್ದುಕೊಳ್ಳಲಾಗಿದೆ.'
+          : 'Location permission denied. Defaulting to City Bus Station (CBS).');
+        setFlyTarget([12.3052, 76.6551]);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
@@ -399,15 +472,22 @@ export default function PassengerMap() {
 
   const handleSelectSearchStop = (stop) => {
     setSelectedStop(stop);
-    if (stop.location?.latitude && stop.location?.longitude) {
-      setFlyTarget([stop.location.latitude, stop.location.longitude]);
+    const lat = stop.location?.latitude || stop.latitude;
+    const lon = stop.location?.longitude || stop.longitude;
+    if (lat && lon) {
+      setFlyTarget([lat, lon]);
     }
   };
 
+  // Enriched routes with proper stops from verified Mysuru dataset so no stops are missing
+  const enrichedRoutes = useMemo(() => {
+    return routes.map(r => enrichRouteWithStops(r, MYSURU_VERIFIED_STOPS));
+  }, [routes]);
+
   const filteredRoutes = useMemo(() => {
-    if (selectedRouteId === 'all') return routes;
-    return routes.filter(r => r._id === selectedRouteId);
-  }, [routes, selectedRouteId]);
+    if (selectedRouteId === 'all') return enrichedRoutes;
+    return enrichedRoutes.filter(r => r._id === selectedRouteId);
+  }, [enrichedRoutes, selectedRouteId]);
 
   const filteredBuses = useMemo(() => {
     const allBuses = Object.values(buses);
@@ -418,6 +498,118 @@ export default function PassengerMap() {
     });
   }, [buses, selectedRouteId]);
 
+  // Compute smooth polyline coordinates for all rendered routes with Chaikin algorithm
+  const renderedRoutePolylines = useMemo(() => {
+    return filteredRoutes.map((route, routeIdx) => {
+      const isSelected = selectedRouteId === route._id;
+      const isRealDepot = route.dataSource === 'real-depot';
+      const baseColor = getRouteColor(routeIdx, isRealDepot);
+
+      let rawCoords = [];
+      if (route.geometry?.coordinates && route.geometry.coordinates.length > 0) {
+        rawCoords = route.geometry.coordinates.map(pt => [pt[1], pt[0]]);
+      } else if (route.stops && route.stops.length > 0) {
+        rawCoords = route.stops
+          .map(s => [s.latitude || s.location?.latitude, s.longitude || s.location?.longitude])
+          .filter(pt => pt[0] && pt[1]);
+      }
+
+      if (rawCoords.length < 2) return null;
+
+      // Apply smoothing to transform clunky straight lines into curved corridors
+      const smoothedCoords = smoothRouteCoordinates(rawCoords, 2);
+
+      return {
+        id: route._id,
+        name: route.displayName || route.name,
+        color: baseColor,
+        isRealDepot,
+        isSelected,
+        coords: smoothedCoords
+      };
+    }).filter(Boolean);
+  }, [filteredRoutes, selectedRouteId]);
+
+  // Unified, deduplicated stops to render cleanly without DOM marker bloat
+  const stopsToRender = useMemo(() => {
+    // If a specific route is selected, render all stops of that route with sequence numbers
+    if (selectedRouteId !== 'all') {
+      const activeRoute = enrichedRoutes.find(r => r._id === selectedRouteId);
+      if (activeRoute && activeRoute.stops) {
+        return activeRoute.stops.map((s, idx) => {
+          const lat = s.latitude || s.location?.latitude;
+          const lon = s.longitude || s.location?.longitude;
+          return {
+            id: s.id || s._id || `${activeRoute._id}_stop_${idx}`,
+            _id: s._id || s.id || `${activeRoute._id}_stop_${idx}`,
+            name: s.name,
+            nameKannada: s.nameKannada,
+            location: { latitude: lat, longitude: lon },
+            latitude: lat,
+            longitude: lon,
+            route: activeRoute,
+            sequence: idx + 1,
+            isTerminus: idx === 0 || idx === activeRoute.stops.length - 1
+          };
+        }).filter(s => s.latitude && s.longitude);
+      }
+    }
+
+    // When 'all' is selected: unify and deduplicate all stops across all routes and catalog
+    const stopMap = new Map();
+
+    // 1. Gather all stops across all enriched routes
+    for (const route of enrichedRoutes) {
+      for (let idx = 0; idx < (route.stops || []).length; idx++) {
+        const stop = route.stops[idx];
+        const lat = stop.latitude || stop.location?.latitude;
+        const lon = stop.longitude || stop.location?.longitude;
+        if (!lat || !lon) continue;
+
+        const key = `${lat.toFixed(4)}_${lon.toFixed(4)}`;
+        if (!stopMap.has(key)) {
+          stopMap.set(key, {
+            id: stop.id || stop._id || `stop_${key}`,
+            _id: stop._id || stop.id || `stop_${key}`,
+            name: stop.name,
+            nameKannada: stop.nameKannada,
+            location: { latitude: lat, longitude: lon },
+            latitude: lat,
+            longitude: lon,
+            isTerminus: idx === 0 || idx === route.stops.length - 1,
+            routes: [route],
+            route
+          });
+        } else {
+          const existing = stopMap.get(key);
+          if (!existing.routes.some(r => r._id === route._id)) {
+            existing.routes.push(route);
+          }
+        }
+      }
+    }
+
+    // 2. Ensure all verified Mysuru bus stops are included
+    for (const vs of MYSURU_VERIFIED_STOPS) {
+      const key = `${vs.latitude.toFixed(4)}_${vs.longitude.toFixed(4)}`;
+      if (!stopMap.has(key)) {
+        stopMap.set(key, {
+          id: vs.id,
+          _id: vs._id,
+          name: vs.name,
+          nameKannada: vs.nameKannada,
+          location: vs.location,
+          latitude: vs.latitude,
+          longitude: vs.longitude,
+          isTerminus: vs.type === 'terminus',
+          routes: []
+        });
+      }
+    }
+
+    return Array.from(stopMap.values());
+  }, [enrichedRoutes, selectedRouteId]);
+
   const formatTimeAgo = (dateStr) => {
     if (!dateStr) return 'Unknown';
     const sec = Math.floor((now - new Date(dateStr).getTime()) / 1000);
@@ -426,7 +618,7 @@ export default function PassengerMap() {
     return `${Math.floor(sec / 60)}m ago`;
   };
 
-  const mysuruCenter = [12.3086, 76.6531]; // Centered at City Bus Stand (CBS)
+  const mysuruCenter = [12.3052, 76.6551]; // Centered at City Bus Station (CBS)
 
   return (
     <div className="flex flex-col md:flex-row h-screen w-full bg-white font-sans overflow-hidden relative text-gray-900">
@@ -447,7 +639,7 @@ export default function PassengerMap() {
         </div>
       )}
 
-      {/* Desktop Sidebar (Hidden on small mobile screens) */}
+      {/* Desktop Sidebar */}
       <div className="hidden md:flex w-84 lg:w-92 bg-white border-r border-orange-200 flex-col z-[1000] shadow-xl relative text-gray-800">
         <div className="p-5 border-b border-orange-200 bg-white/95 relative jali-pattern">
           <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
@@ -502,9 +694,9 @@ export default function PassengerMap() {
               <option value="all">
                 {language === 'kn' ? 'ಎಲ್ಲಾ ಸಕ್ರಿಯ ಮಾರ್ಗಗಳು' : 'All Active Routes'}
               </option>
-              {routes.map(r => (
+              {enrichedRoutes.map(r => (
                 <option key={r._id} value={r._id}>
-                  {r.displayName || r.name} {r.dataSource === 'demo' ? '(Demo)' : '(Real depot GPS)'}
+                  {r.displayName || r.name} ({r.stops?.length || 0} stops)
                 </option>
               ))}
             </select>
@@ -628,7 +820,7 @@ export default function PassengerMap() {
               passengerLocation={passengerLocation}
               className="flex-1"
             />
-            {/* Find nearest stop FAB on desktop */}
+            {/* Find nearest stop button on desktop */}
             <button
               onClick={handleFindNearestStop}
               disabled={isLocating}
@@ -645,7 +837,7 @@ export default function PassengerMap() {
             <ServiceAlertsBanner routeId={selectedRouteId !== 'all' ? selectedRouteId : null} />
           </div>
 
-          {/* WP9 Transit Server Error State */}
+          {/* Transit Server Error State */}
           {serverError && (
             <div className="pointer-events-auto max-w-xl mx-auto w-full">
               <NetworkErrorState
@@ -659,12 +851,13 @@ export default function PassengerMap() {
           )}
         </div>
 
-        {/* Map Container */}
+        {/* Map Container with Canvas Acceleration for 60 FPS Smoothness */}
         <div className="flex-1 w-full h-full min-h-0 relative">
           <MapContainer
             center={mysuruCenter}
             zoom={13}
             scrollWheelZoom={true}
+            preferCanvas={true}
             style={{ height: '100%', width: '100%' }}
             className="w-full h-full z-10"
             zoomControl={false}
@@ -691,114 +884,147 @@ export default function PassengerMap() {
               </Marker>
             )}
 
-            {/* Route Polylines and Stops */}
-            {filteredRoutes.map(route => {
-              const isRealDepot = route.dataSource === 'real-depot';
-              const lineColor = isRealDepot ? '#ea580c' : '#3b82f6';
-
-              let positions = [];
-              if (route.geometry?.coordinates && route.geometry.coordinates.length > 0) {
-                positions = route.geometry.coordinates.map(pt => [pt[1], pt[0]]);
-              } else if (route.stops && route.stops.length > 0) {
-                positions = route.stops.map(s => [
-                  s.latitude || s.location?.latitude,
-                  s.longitude || s.location?.longitude
-                ]);
-              }
+            {/* Optimized Smooth Route Polylines */}
+            {renderedRoutePolylines.map((rp) => {
+              const isSelected = selectedRouteId === rp.id;
 
               return (
-                <React.Fragment key={route._id}>
-                  {positions.length > 1 && (
+                <React.Fragment key={`route_poly_${rp.id}`}>
+                  {/* Outer soft golden halo glow for selected route */}
+                  {isSelected && (
                     <Polyline
-                      positions={positions}
+                      positions={rp.coords}
                       pathOptions={{
-                        color: lineColor,
-                        weight: isRealDepot ? 5 : 3.5,
-                        dashArray: isRealDepot ? null : '6, 6',
-                        opacity: isRealDepot ? 0.9 : 0.7
+                        color: '#fbbf24',
+                        weight: 8,
+                        opacity: 0.4,
+                        lineCap: 'round',
+                        lineJoin: 'round',
+                        smoothFactor: 1.5
                       }}
                     />
                   )}
 
-                  {/* Stop Markers */}
-                  {(route.stops || []).map(stop => {
-                    const lat = stop.latitude || stop.location?.latitude;
-                    const lon = stop.longitude || stop.location?.longitude;
-                    if (!lat || !lon) return null;
-
-                    const isSelected = selectedStop && (selectedStop.id === stop.id || selectedStop._id === stop._id);
-
-                    const stopIcon = L.divIcon({
-                      className: 'stop-marker',
-                      html: `
-                        <div style="width: ${isSelected ? '16px' : '11px'}; height: ${isSelected ? '16px' : '11px'}; background: ${isSelected ? '#f59e0b' : (isRealDepot ? '#ea580c' : '#0284c7')}; border: 2.5px solid white; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,0.4); transform: translate(-50%, -50%); transition: all 0.2s;"></div>
-                      `,
-                      iconSize: [16, 16],
-                      iconAnchor: [8, 8]
-                    });
-
-                    return (
-                      <Marker
-                        key={stop.id || stop._id}
-                        position={[lat, lon]}
-                        icon={stopIcon}
-                        eventHandlers={{
-                          click: () => {
-                            setSelectedStop({
-                              id: stop.id || stop._id,
-                              name: stop.name,
-                              nameKannada: stop.nameKannada,
-                              location: { latitude: lat, longitude: lon },
-                              route: route
-                            });
-                          }
-                        }}
-                      >
-                        <Popup>
-                          <div className="p-1 min-w-[190px] text-xs">
-                            <strong className="block text-sm text-slate-900 font-bold">
-                              {getStopName(stop)}
-                            </strong>
-                            {language === 'kn' && stop.name !== getStopName(stop) && (
-                              <div className="text-[11px] text-slate-500 font-medium">{stop.name}</div>
-                            )}
-                            <div className="text-[11px] text-slate-500 mt-1">
-                              {route.displayName || route.name}
-                            </div>
-                            <button
-                              onClick={() => {
-                                setSelectedStop({
-                                  id: stop.id || stop._id,
-                                  name: stop.name,
-                                  nameKannada: stop.nameKannada,
-                                  location: { latitude: lat, longitude: lon },
-                                  route: route
-                                });
-                              }}
-                              className="mt-2.5 w-full py-1.5 px-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1 shadow-xs"
-                            >
-                              <span>🚏</span>
-                              <span>{t('next_bus_at_stop')}</span>
-                            </button>
-                          </div>
-                        </Popup>
-                      </Marker>
-                    );
-                  })}
+                  {/* Primary optimized route line */}
+                  <Polyline
+                    positions={rp.coords}
+                    pathOptions={{
+                      color: isSelected ? '#ea580c' : rp.color,
+                      weight: isSelected ? 4.5 : (selectedRouteId === 'all' ? 2.5 : 1.5),
+                      opacity: isSelected ? 0.95 : (selectedRouteId === 'all' ? 0.65 : 0.2),
+                      lineCap: 'round',
+                      lineJoin: 'round',
+                      smoothFactor: 1.5
+                    }}
+                  />
                 </React.Fragment>
               );
             })}
 
-            {/* Bus Markers */}
-            {filteredBuses.map(bus => {
-              const isReplay = bus.source === 'replay' || bus.currentLocation?.source === 'replay' || bus.busNumber.includes('REPLAY');
-              const isAssumedReturn = isReplay && (bus.legType === 'assumed-return' || bus.isAssumed);
-              const isLive = !isReplay && bus.liveStatus === 'live';
-              const isSignalLost = !isReplay && bus.liveStatus === 'signal-lost';
+            {/* Properly Updated Bus Stops Layer */}
+            {stopsToRender.map((stop) => {
+              const lat = stop.latitude || stop.location?.latitude;
+              const lon = stop.longitude || stop.location?.longitude;
+              if (!lat || !lon) return null;
+
+              const isSelected = selectedStop && (
+                selectedStop.id === stop.id ||
+                selectedStop._id === stop._id ||
+                selectedStop.name === stop.name
+              );
+
+              const seqNumber = selectedRouteId !== 'all' ? stop.sequence : null;
+              const stopColor = isSelected ? '#f59e0b' : (stop.isTerminus ? '#ea580c' : '#0284c7');
+              const icon = createStopIcon(isSelected, stop.isTerminus, stopColor, seqNumber);
 
               return (
                 <Marker
-                  key={bus._id}
+                  key={`stop_${stop.id || stop._id || stop.name}_${lat}_${lon}`}
+                  position={[lat, lon]}
+                  icon={icon}
+                  eventHandlers={{
+                    click: () => {
+                      setSelectedStop({
+                        id: stop.id || stop._id,
+                        _id: stop._id || stop.id,
+                        name: stop.name,
+                        nameKannada: stop.nameKannada,
+                        location: { latitude: lat, longitude: lon },
+                        route: stop.route
+                      });
+                    }
+                  }}
+                >
+                  <Popup>
+                    <div className="p-1 min-w-[190px] text-xs">
+                      <strong className="block text-sm text-slate-900 font-bold">
+                        {getStopName(stop)}
+                      </strong>
+                      {language === 'kn' && stop.name !== getStopName(stop) && (
+                        <div className="text-[11px] text-slate-500 font-medium">{stop.name}</div>
+                      )}
+                      {stop.route && (
+                        <div className="text-[11px] text-orange-600 font-semibold mt-1">
+                          {stop.route.displayName || stop.route.name}
+                        </div>
+                      )}
+                      <button
+                        onClick={() => {
+                          setSelectedStop({
+                            id: stop.id || stop._id,
+                            _id: stop._id || stop.id,
+                            name: stop.name,
+                            nameKannada: stop.nameKannada,
+                            location: { latitude: lat, longitude: lon },
+                            route: stop.route
+                          });
+                        }}
+                        className="mt-2.5 w-full py-1.5 px-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1 shadow-xs"
+                      >
+                        <span>🚏</span>
+                        <span>{t('next_bus_at_stop')}</span>
+                      </button>
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
+
+            {/* Dedicated Searched Bus Stand Pin Marker */}
+            {selectedStop && selectedStop.location?.latitude && selectedStop.location?.longitude && (
+              <Marker
+                position={[selectedStop.location.latitude, selectedStop.location.longitude]}
+                icon={createSearchedStopIcon(getStopName(selectedStop))}
+                zIndexOffset={1000}
+              >
+                <Popup autoPan={false}>
+                  <div className="p-1 min-w-[200px] text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                      <span>🚏</span>
+                      <span>{getStopName(selectedStop)}</span>
+                    </div>
+                    {language === 'kn' && selectedStop.name !== getStopName(selectedStop) && (
+                      <div className="text-[11px] text-slate-500 font-medium mt-0.5">{selectedStop.name}</div>
+                    )}
+                    <div className="text-[11px] text-orange-600 font-semibold mt-1">
+                      {selectedStop.route?.displayName || selectedStop.route?.name || 'Mysuru Transit Network'}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-1">
+                      GPS: {selectedStop.location.latitude.toFixed(4)}, {selectedStop.location.longitude.toFixed(4)}
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            )}
+
+            {/* Bus Markers */}
+            {filteredBuses.map(bus => {
+              const isReplay = bus.source === 'replay' || bus.currentLocation?.source === 'replay' || bus.busNumber.includes('REPLAY');
+              const isLive = !isReplay && bus.liveStatus === 'live';
+
+              return (
+                <Marker
+                  key={`bus_${bus._id}`}
                   position={[bus.currentLocation.latitude, bus.currentLocation.longitude]}
                   icon={getBusIcon(
                     bus.busNumber,
@@ -841,38 +1067,85 @@ export default function PassengerMap() {
             })}
           </MapContainer>
 
-          {/* Map Legend (Bottom Right on Desktop) */}
-          <div className="hidden sm:block absolute bottom-6 right-6 z-[1000] bg-white/95 backdrop-blur-md border border-gray-200 rounded-xl p-3.5 shadow-xl max-w-xs text-xs space-y-1.5 text-gray-700">
-            <div className="flex items-center justify-between font-bold text-gray-900 border-b border-gray-100 pb-1.5">
-              <span className="flex items-center gap-1.5">
-                <span>🗺️</span>
-                <span>Map Legend</span>
-              </span>
-              <button
-                onClick={() => setAboutDataOpen(true)}
-                className="text-[11px] text-orange-600 hover:text-orange-700 font-semibold hover:underline cursor-pointer"
-              >
-                ℹ️ About data
-              </button>
+          {/* Map Legend: Slid to Bottom-Left so it never covers the search drawer */}
+          {!legendClosed && (
+            <div className="hidden sm:block absolute bottom-6 left-6 z-[1000] transition-all duration-300">
+              {legendMinimized ? (
+                <button
+                  onClick={() => setLegendMinimized(false)}
+                  className="bg-white/95 hover:bg-white text-gray-800 border border-gray-200 px-3 py-2 rounded-xl shadow-lg backdrop-blur-md text-xs font-bold flex items-center gap-2 cursor-pointer transition active:scale-95 hover:border-orange-300"
+                  title="Expand Map Legend"
+                >
+                  <span>🗺️</span>
+                  <span>{language === 'kn' ? 'ಸೂಚಿ' : 'Map Legend'}</span>
+                  <span className="text-orange-600 font-bold">▶</span>
+                </button>
+              ) : (
+                <div className="bg-white/95 backdrop-blur-md border border-gray-200 rounded-xl p-3.5 shadow-xl max-w-xs text-xs space-y-2 text-gray-700 animate-in fade-in slide-in-from-left-4 duration-200">
+                  <div className="flex items-center justify-between font-bold text-gray-900 border-b border-gray-100 pb-1.5 gap-2">
+                    <span className="flex items-center gap-1.5">
+                      <span>🗺️</span>
+                      <span>Map Legend</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setAboutDataOpen(true)}
+                        className="text-[10px] text-orange-600 hover:text-orange-700 font-semibold hover:underline cursor-pointer"
+                      >
+                        ℹ️ Info
+                      </button>
+                      <button
+                        onClick={() => setLegendMinimized(true)}
+                        className="text-gray-400 hover:text-gray-700 text-xs px-1.5 py-0.5 hover:bg-gray-100 rounded transition cursor-pointer"
+                        title="Slide left to collapse"
+                      >
+                        ◀
+                      </button>
+                      <button
+                        onClick={() => setLegendClosed(true)}
+                        className="text-gray-400 hover:text-gray-700 text-xs px-1.5 py-0.5 hover:bg-gray-100 rounded transition cursor-pointer"
+                        title="Close legend"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5 text-[11px] pt-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-green-600 shadow-2xs shrink-0"></span>
+                      <span><strong className="text-gray-900">Live GPS</strong>: Driver phone</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-orange-600 shadow-2xs shrink-0"></span>
+                      <span><strong className="text-gray-900">Recorded trip</strong>: 1 Sep depot trip</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-2xs shrink-0"></span>
+                      <span><strong className="text-gray-900">Demo bus</strong>: Simulated schedule</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1 border-t border-gray-100">
+                      <span className="w-2.5 h-2.5 rounded-full bg-orange-500 border border-white shadow-2xs shrink-0"></span>
+                      <span><strong className="text-gray-900">Bus Stop</strong>: Click for ETA</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="space-y-1 text-[11px] pt-0.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-600 shadow-2xs"></span>
-                <span><strong className="text-gray-900">Live GPS</strong>: Driver phone</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-600 shadow-2xs"></span>
-                <span><strong className="text-gray-900">Recorded trip</strong>: 1 Sep 2026 depot trip</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-2xs"></span>
-                <span><strong className="text-gray-900">Demo bus</strong>: Simulated schedule</span>
-              </div>
-            </div>
-          </div>
+          )}
+
+          {/* If legend was closed completely, provide a discrete reopen button on bottom-left */}
+          {legendClosed && (
+            <button
+              onClick={() => { setLegendClosed(false); setLegendMinimized(false); }}
+              className="hidden sm:flex absolute bottom-6 left-6 z-[1000] bg-white/90 hover:bg-white text-gray-700 border border-gray-200 p-2 rounded-xl shadow-md text-xs cursor-pointer items-center gap-1.5"
+              title="Show Map Legend"
+            >
+              <span>🗺️</span>
+            </button>
+          )}
         </div>
 
-        {/* WP7: Next Bus At My Stop Drawer */}
+        {/* WP7: Next Bus At My Stop Drawer (Opens at bottom-right, cleanly separated from legend) */}
         {selectedStop && (
           <NextBusAtStopDrawer
             stop={selectedStop}

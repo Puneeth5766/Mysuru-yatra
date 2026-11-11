@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { MYSURU_VERIFIED_STOPS } from '../utils/mysuruTransitData';
+
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
 
 export default function StopSearchBar({ onSelectStop, passengerLocation = null, className = '' }) {
   const { language, t, getStopName } = useLanguage();
@@ -22,7 +27,8 @@ export default function StopSearchBar({ onSelectStop, passengerLocation = null, 
 
   // Debounced search query
   useEffect(() => {
-    if (!query.trim()) {
+    const q = query.trim().toLowerCase();
+    if (!q) {
       setResults([]);
       setLoading(false);
       return;
@@ -31,18 +37,29 @@ export default function StopSearchBar({ onSelectStop, passengerLocation = null, 
     setLoading(true);
     const timeout = setTimeout(async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/public/stops/search?q=${encodeURIComponent(query)}`);
+        const res = await fetch(`${API_BASE}/api/public/stops/search?q=${encodeURIComponent(query)}`);
         if (res.ok) {
           const data = await res.json();
-          setResults(data);
-          setIsOpen(true);
+          if (Array.isArray(data) && data.length > 0) {
+            setResults(data);
+            setIsOpen(true);
+            return;
+          }
         }
       } catch (err) {
-        console.error('Stop search error:', err);
-      } finally {
-        setLoading(false);
+        console.warn('Stop search remote fetch warning, using local dataset fallback:', err);
       }
-    }, 250);
+
+      // Fast local search fallback across verified Mysuru stops
+      const localMatches = MYSURU_VERIFIED_STOPS.filter(s => {
+        const enMatch = s.name.toLowerCase().includes(q);
+        const knMatch = s.nameKannada && s.nameKannada.includes(q);
+        return enMatch || knMatch;
+      });
+      setResults(localMatches);
+      setIsOpen(true);
+      setLoading(false);
+    }, 200);
 
     return () => clearTimeout(timeout);
   }, [query]);
@@ -100,7 +117,7 @@ export default function StopSearchBar({ onSelectStop, passengerLocation = null, 
 
             return (
               <div
-                key={stop.id}
+                key={stop.id || stop._id || stop.name}
                 onClick={() => handleSelect(stop)}
                 className="p-3 hover:bg-amber-50/60 transition-colors cursor-pointer flex items-center justify-between gap-3 text-left group"
               >

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatDistanceKm } from '../utils/geoUtils';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
+import { MYSURU_VERIFIED_STOPS, enrichRouteWithStops } from '../utils/mysuruTransitData';
 
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? 'http://localhost:5000'
@@ -81,9 +82,13 @@ export default function RouteInfo() {
     }
   }, [selectedRouteId]);
 
+  const enrichedRoutes = useMemo(() => {
+    return routes.map(r => enrichRouteWithStops(r, MYSURU_VERIFIED_STOPS));
+  }, [routes]);
+
   const selectedRoute = useMemo(() => {
-    return routes.find(r => r._id === selectedRouteId);
-  }, [routes, selectedRouteId]);
+    return enrichedRoutes.find(r => r._id === selectedRouteId);
+  }, [enrichedRoutes, selectedRouteId]);
 
   const isRealDepot = selectedRoute?.dataSource === 'real-depot';
   const stopsPending = selectedRoute?.stopsPending !== undefined
@@ -126,10 +131,10 @@ export default function RouteInfo() {
         {/* Routes Sidebar */}
         <div className="w-80 md:w-96 bg-gray-50 border-r border-gray-200 overflow-y-auto p-6">
           <h2 className="text-xs font-bold uppercase tracking-widest text-gray-700 mb-4">
-            Transit Corridors ({routes.length})
+            Transit Corridors ({enrichedRoutes.length})
           </h2>
           <div className="space-y-3">
-            {routes.map(r => {
+            {enrichedRoutes.map(r => {
               const isSelected = selectedRouteId === r._id;
               const isReal = r.dataSource === 'real-depot';
 

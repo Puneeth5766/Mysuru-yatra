@@ -223,9 +223,6 @@ exports.validateDriverLogin = (req, res, next) => {
     errors.push('Bus registration or identifier is required.');
   }
 
-  if (!accessCode || typeof accessCode !== 'string' || accessCode.trim().length < 4) {
-    errors.push('Access code must be at least 4 characters.');
-  }
 
   if (errors.length > 0) {
     return res.status(400).json({

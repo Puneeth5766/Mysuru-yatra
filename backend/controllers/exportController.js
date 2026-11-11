@@ -4,6 +4,7 @@ const Trip = require('../models/Trip');
 const Booking = require('../models/Booking');
 const Alert = require('../models/Alert');
 const Route = require('../models/Route');
+const Stop = require('../models/Stop');
 
 /**
  * Escapes a cell value for RFC 4180 CSV compliance.
@@ -241,6 +242,20 @@ exports.exportData = async (req, res) => {
               });
             });
           }
+        }
+
+        if (data.length === 0) {
+          const stopDocs = await Stop.find().populate('route', 'name displayName').lean();
+          data = stopDocs.map((s, idx) => ({
+            routeName: s.route?.name || 'Mysuru Transit',
+            routeDisplayName: s.route?.displayName || s.route?.name || 'Mysuru Transit',
+            stopSequence: idx + 1,
+            name: s.name,
+            nameKannada: s.nameKannada || '',
+            latitude: s.location?.latitude,
+            longitude: s.location?.longitude,
+            chainage: s.chainage !== undefined ? s.chainage : ''
+          }));
         }
 
         headers = [

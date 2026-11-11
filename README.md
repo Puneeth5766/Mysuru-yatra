@@ -21,11 +21,19 @@ A high-performance MERN stack real-time transit tracking and operations platform
    npm install
    ```
 3. Ensure MongoDB is running locally (`mongodb://127.0.0.1:27017/smart-bus-tracking`).
-4. Populate demo routes and buses centered on Mysuru (if not already seeded):
+4. Clean up previous sample demo routes (Chamundi Express & Heritage Ring) and import the actual dataset (`data/bus_stops_425.xlsx`):
+   ```bash
+   # Remove previous sample/demo route data while preserving real Route 1851
+   npm run clean:sample-routes
+
+   # Import actual Mysuru route & bus stops dataset (425 stops)
+   npm run import:actual-routes
+   ```
+5. Populate fleet and drivers with real routes:
    ```bash
    npm run seed
    ```
-5. Start the backend development server:
+6. Start the backend development server:
    ```bash
    npm run dev
    ```

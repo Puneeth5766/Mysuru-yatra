@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:5000'
+  : `http://${window.location.hostname}:5000`;
+
 export default function NextBusAtStopDrawer({ stop, onClose, passengerLocation = null }) {
   const { language, t, getStopName } = useLanguage();
   const navigate = useNavigate();
@@ -11,10 +15,12 @@ export default function NextBusAtStopDrawer({ stop, onClose, passengerLocation =
   const [error, setError] = useState(null);
   const [isMinimized, setIsMinimized] = useState(false);
 
+  const stopTargetId = stop?.id || stop?._id || stop?.name;
+
   const fetchNextBuses = async () => {
-    if (!stop || !stop.id) return;
+    if (!stopTargetId) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/public/stops/${stop.id}/next-buses`);
+      const res = await fetch(`${API_BASE}/api/public/stops/${encodeURIComponent(stopTargetId)}/next-buses`);
       if (res.ok) {
         const json = await res.json();
         setData(json);
@@ -35,7 +41,7 @@ export default function NextBusAtStopDrawer({ stop, onClose, passengerLocation =
     fetchNextBuses();
     const interval = setInterval(fetchNextBuses, 10000);
     return () => clearInterval(interval);
-  }, [stop?.id]);
+  }, [stopTargetId]);
 
   if (!stop) return null;
 
