@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
+import BottomNav from '../components/BottomNav';
 import NetworkErrorState from '../components/NetworkErrorState';
 
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -144,8 +145,8 @@ export default function BookTicket() {
   // --- CONFIRMED DIGITAL BOARDING PASS WITH QR CODE ---
   if (confirmedBooking) {
     return (
-      <div className="min-h-screen bg-gray-50 font-sans flex items-center justify-center p-6">
-        <div className="bg-white border border-gray-200 p-8 max-w-lg w-full rounded-2xl shadow-xl text-center relative overflow-hidden">
+      <div className="min-h-screen bg-gray-50 font-sans flex flex-col items-center justify-center p-4 sm:p-6 pb-24 md:pb-6 text-gray-900">
+        <div className="bg-white border border-gray-200 p-6 sm:p-8 max-w-lg w-full rounded-2xl shadow-xl text-center relative overflow-hidden">
           {/* Top Notch Ribbon */}
           <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-orange-500 via-amber-400 to-orange-600"></div>
 
@@ -234,32 +235,36 @@ export default function BookTicket() {
             </div>
           </div>
         </div>
+        <BottomNav />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col text-gray-900">
+    <div className="min-h-screen bg-gray-50 font-sans flex flex-col text-gray-900 pb-20 md:pb-0">
       {/* Navbar */}
-      <header className="bg-white border-b border-orange-200 p-4 flex justify-between items-center z-10 px-8 shadow-sm relative jali-pattern">
+      <header
+        className="bg-white border-b border-orange-200 px-4 sm:px-8 py-3 sm:py-4 flex justify-between items-center z-10 shadow-sm relative jali-pattern"
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.75rem)' }}
+      >
         <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-        <div className="flex items-center gap-3 mt-2 relative z-10">
-          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-48 h-auto object-contain drop-shadow-sm" />
+        <div className="flex items-center gap-3 relative z-10">
+          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-36 sm:w-48 h-auto object-contain drop-shadow-sm" />
         </div>
-        <div className="flex items-center gap-4 relative z-10">
-          <nav className="flex gap-4 sm:gap-6 text-sm font-semibold text-gray-600 items-center">
-            <button onClick={() => navigate('/')} className="hover:text-orange-600 transition-colors">{t('nav_map')}</button>
-            <button onClick={() => navigate('/routes')} className="hover:text-orange-600 transition-colors">{t('nav_routes')}</button>
-            <button className="text-orange-600 font-bold">{t('nav_book')}</button>
-            <button onClick={() => navigate('/my-booking')} className="hover:text-orange-600 transition-colors">{t('nav_my_booking')}</button>
-            <button onClick={() => navigate('/validate')} className="text-orange-600 bg-orange-50 px-3 py-1 rounded-lg border border-orange-200 hover:bg-orange-100 transition-colors text-xs font-bold">
+        <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+          <nav className="hidden md:flex gap-4 sm:gap-6 text-sm font-semibold text-gray-600 items-center">
+            <button onClick={() => navigate('/')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_map')}</button>
+            <button onClick={() => navigate('/routes')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_routes')}</button>
+            <button className="text-orange-600 font-bold cursor-default">{t('nav_book')}</button>
+            <button onClick={() => navigate('/my-booking')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_my_booking')}</button>
+            <button onClick={() => navigate('/validate')} className="text-orange-600 bg-orange-50 px-3 py-1 rounded-lg border border-orange-200 hover:bg-orange-100 transition-colors text-xs font-bold cursor-pointer">
               {t('nav_validate')}
             </button>
             <button onClick={() => navigate('/admin/login')} className="hover:text-orange-600 transition-colors text-xs bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200 cursor-pointer">
               {t('nav_operator')}
             </button>
           </nav>
-          <LanguageToggle />
+          <LanguageToggle compact={true} />
         </div>
       </header>
 
@@ -528,6 +533,7 @@ export default function BookTicket() {
         </div>
         )}
       </div>
+      <BottomNav />
     </div>
   );
 }

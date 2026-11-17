@@ -90,7 +90,7 @@ export default function InstallButton({
           title="Install Mysuru Yatra as App"
         >
           <span>📲</span>
-          <span>Install App</span>
+          <span>Install<span className="hidden xs:inline"> App</span></span>
         </button>
 
         {/* iOS Instruction Popover */}

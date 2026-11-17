@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatDistanceKm } from '../utils/geoUtils';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
+import BottomNav from '../components/BottomNav';
 import { MYSURU_VERIFIED_STOPS, enrichRouteWithStops } from '../utils/mysuruTransitData';
 
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -96,14 +97,17 @@ export default function RouteInfo() {
     : (!selectedRoute?.stops || selectedRoute.stops.length < 2);
 
   return (
-    <div className="min-h-screen bg-white font-sans flex flex-col">
-      <header className="bg-white border-b border-orange-200 p-4 flex justify-between items-center px-8 z-10 shadow-sm relative jali-pattern">
+    <div className="min-h-screen bg-white font-sans flex flex-col pb-20 md:pb-0">
+      <header
+        className="bg-white border-b border-orange-200 px-4 sm:px-8 py-3 sm:py-4 flex justify-between items-center z-10 shadow-sm relative jali-pattern"
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.75rem)' }}
+      >
         <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-        <div className="flex items-center gap-3 mt-2 relative z-10">
-          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-48 h-auto object-contain drop-shadow-sm" />
+        <div className="flex items-center gap-3 relative z-10">
+          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-36 sm:w-48 h-auto object-contain drop-shadow-sm" />
         </div>
-        <div className="flex items-center gap-4 relative z-10">
-          <nav className="flex gap-4 sm:gap-6 text-sm font-semibold text-gray-600 items-center">
+        <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+          <nav className="hidden md:flex gap-4 sm:gap-6 text-sm font-semibold text-gray-600 items-center">
             <button onClick={() => navigate('/')} className="hover:text-orange-600 transition-colors cursor-pointer">
               {t('nav_map')}
             </button>
@@ -123,13 +127,13 @@ export default function RouteInfo() {
               {t('nav_operator')}
             </button>
           </nav>
-          <LanguageToggle />
+          <LanguageToggle compact={true} />
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 overflow-y-auto md:overflow-hidden">
         {/* Routes Sidebar */}
-        <div className="w-80 md:w-96 bg-gray-50 border-r border-gray-200 overflow-y-auto p-6">
+        <div className="w-full md:w-80 lg:w-96 bg-gray-50 border-b md:border-b-0 md:border-r border-gray-200 overflow-x-auto md:overflow-y-auto p-4 sm:p-6 shrink-0">
           <h2 className="text-xs font-bold uppercase tracking-widest text-gray-700 mb-4">
             Transit Corridors ({enrichedRoutes.length})
           </h2>
@@ -534,6 +538,7 @@ export default function RouteInfo() {
           )}
         </div>
       </div>
+      <BottomNav />
     </div>
   );
 }

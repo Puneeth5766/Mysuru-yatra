@@ -26,6 +26,49 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: #f9fafb; /* Light gray base */
   color: #111827; /* Dark gray text */
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  height: 100%;
+  min-height: 100dvh;
+}
+
+/* Safe area insets for mobile PWAs */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 0.5rem);
+}
+
+/* Touch manipulation to avoid 300ms mobile tap delay */
+button, a, input, select {
+  touch-action: manipulation;
+}
+
+/* Sleek custom scrollbars for mobile & PC drawers */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(203, 213, 225, 0.6);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.8);
 }
 
 /* Ensure Leaflet map container always fills its parent */

@@ -82,8 +82,8 @@ export default function NextBusAtStopDrawer({ stop, onClose, passengerLocation =
 
   return (
     <div
-      className={`fixed bottom-0 left-0 right-0 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md w-full bg-white/98 border-t sm:border border-gray-200 sm:rounded-2xl shadow-2xl backdrop-blur-xl z-40 transition-all duration-300 flex flex-col ${
-        isMinimized ? 'translate-y-[calc(100%-3.5rem)]' : 'translate-y-0 max-h-[85vh] sm:max-h-[38rem]'
+      className={`fixed left-0 right-0 z-30 transition-all duration-300 flex flex-col bg-white/98 shadow-2xl backdrop-blur-xl border-t border-x sm:border border-orange-200/90 rounded-t-2xl sm:rounded-2xl bottom-[calc(3.6rem+max(env(safe-area-inset-bottom,0px),6px))] sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md w-full ${
+        isMinimized ? 'translate-y-[calc(100%-3.25rem)]' : 'translate-y-0 max-h-[70vh] sm:max-h-[38rem]'
       }`}
     >
       {/* Mobile drag handle / Header */}

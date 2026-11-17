@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
+import BottomNav from '../components/BottomNav';
 
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? 'http://localhost:5000'
@@ -105,27 +106,30 @@ export default function ValidateTicket() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col text-gray-900">
+    <div className="min-h-screen bg-gray-50 font-sans flex flex-col text-gray-900 pb-20 md:pb-0">
       {/* Header */}
-      <header className="bg-white border-b border-orange-200 p-4 flex justify-between items-center px-8 shadow-sm relative jali-pattern">
+      <header
+        className="bg-white border-b border-orange-200 px-4 sm:px-8 py-3 sm:py-4 flex justify-between items-center z-10 shadow-sm relative jali-pattern"
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.75rem)' }}
+      >
         <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-        <div className="flex items-center gap-3 mt-2 relative z-10">
-          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-44 h-auto object-contain drop-shadow-sm" />
-          <div className="ml-3 pl-3 border-l border-gray-300">
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-700 bg-orange-100 px-2 py-0.5 rounded">
-              Conductor Ticket Scanner
+        <div className="flex items-center gap-2 sm:gap-3 relative z-10">
+          <img src="/Mysuru(1).png" alt="Mysore Yatra Logo" className="w-32 sm:w-44 h-auto object-contain drop-shadow-sm" />
+          <div className="ml-2 pl-2 sm:ml-3 sm:pl-3 border-l border-gray-300">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-orange-700 bg-orange-100 px-1.5 sm:px-2 py-0.5 rounded">
+              Scanner
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-4 relative z-10">
-          <nav className="flex items-center gap-4 text-sm font-semibold text-gray-600">
-            <button onClick={() => navigate('/')} className="hover:text-orange-600 transition-colors">{t('nav_map')}</button>
-            <button onClick={() => navigate('/routes')} className="hover:text-orange-600 transition-colors">{t('nav_routes')}</button>
-            <button onClick={() => navigate('/book')} className="hover:text-orange-600 transition-colors">{t('nav_book')}</button>
-            <button onClick={() => navigate('/my-booking')} className="hover:text-orange-600 transition-colors">{t('nav_my_booking')}</button>
+        <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+          <nav className="hidden md:flex items-center gap-4 text-sm font-semibold text-gray-600">
+            <button onClick={() => navigate('/')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_map')}</button>
+            <button onClick={() => navigate('/routes')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_routes')}</button>
+            <button onClick={() => navigate('/book')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_book')}</button>
+            <button onClick={() => navigate('/my-booking')} className="hover:text-orange-600 transition-colors cursor-pointer">{t('nav_my_booking')}</button>
             <button onClick={() => navigate('/admin/login')} className="hover:text-orange-600 transition-colors text-xs bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-200 cursor-pointer">{t('nav_operator')}</button>
           </nav>
-          <LanguageToggle />
+          <LanguageToggle compact={true} />
         </div>
       </header>
 
@@ -375,6 +379,7 @@ export default function ValidateTicket() {
           </div>
         )}
       </div>
+      <BottomNav />
     </div>
   );
 }

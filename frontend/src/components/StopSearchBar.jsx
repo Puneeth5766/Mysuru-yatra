@@ -110,7 +110,7 @@ export default function StopSearchBar({ onSelectStop, passengerLocation = null, 
 
       {/* Autocomplete Dropdown */}
       {isOpen && results.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white/98 border border-gray-200 rounded-xl shadow-2xl backdrop-blur-md max-h-72 overflow-y-auto z-50 divide-y divide-gray-100 animate-in fade-in slide-in-from-top-2 duration-150">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white/98 border border-gray-200 rounded-xl shadow-2xl backdrop-blur-md max-h-60 sm:max-h-72 overflow-y-auto z-50 divide-y divide-gray-100 animate-in fade-in slide-in-from-top-2 duration-150">
           {results.map((stop) => {
             const displayName = getStopName(stop);
             const secondaryName = language === 'kn' ? stop.name : (stop.nameKannada || '');

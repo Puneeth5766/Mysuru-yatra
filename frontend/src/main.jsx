@@ -5,8 +5,8 @@ import 'leaflet/dist/leaflet.css';
 import App from './App.jsx';
 import { LanguageProvider } from './context/LanguageContext';
 
-// Register Service Worker for PWA installability
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Register Service Worker for PWA installability & offline support
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then((registration) => {
       console.log('Mysore Yatra PWA ServiceWorker registered:', registration.scope);

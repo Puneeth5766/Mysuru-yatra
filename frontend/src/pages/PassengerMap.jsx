@@ -15,6 +15,7 @@ import ServiceAlertsBanner from '../components/ServiceAlertsBanner';
 import StopSearchBar from '../components/StopSearchBar';
 import NextBusAtStopDrawer from '../components/NextBusAtStopDrawer';
 import InstallButton from '../components/InstallButton';
+import BottomNav from '../components/BottomNav';
 import NetworkErrorState from '../components/NetworkErrorState';
 import {
   MYSURU_VERIFIED_STOPS,
@@ -885,7 +886,7 @@ export default function PassengerMap() {
   const mysuruCenter = [12.3052, 76.6551]; // Centered at City Bus Station (CBS)
 
   return (
-    <div className="flex flex-col md:flex-row h-screen w-full bg-white font-sans overflow-hidden relative text-gray-900">
+    <div className="flex flex-col md:flex-row h-screen h-[100dvh] w-full bg-white font-sans overflow-hidden relative text-gray-900">
       {/* Reconnecting Socket Notification Banner */}
       {!socketConnected && (
         <div className="absolute top-4 right-4 z-[2000] bg-amber-500 text-white font-bold text-xs px-4 py-2 rounded-full shadow-lg flex items-center gap-2 animate-pulse">
@@ -1054,29 +1055,33 @@ export default function PassengerMap() {
       {/* Main Map View Area */}
       <div className="flex-1 flex flex-col h-full relative overflow-hidden bg-gray-100">
         {/* Mobile Top Header */}
-        <div className="md:hidden bg-white border-b border-orange-200 p-3 z-30 flex items-center justify-between gap-2 shadow-xs relative jali-pattern">
+        <div
+          className="md:hidden bg-white border-b border-orange-200 px-3 py-2 z-30 flex items-center justify-between gap-1.5 shadow-xs relative jali-pattern shrink-0"
+          style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.5rem)' }}
+        >
           <div className="absolute top-0 left-0 right-0 h-1 bg-mysore-gold"></div>
-          <div className="flex items-center gap-2 relative z-10">
-            <img src="/Mysuru(1).png" alt="Mysore Yatra" className="h-7 w-auto object-contain" />
+          <div className="flex items-center gap-2 relative z-10 shrink-0">
+            <img src="/Mysuru(1).png" alt="Mysore Yatra" className="h-6 sm:h-7 w-auto object-contain max-w-[125px]" />
           </div>
-          <div className="flex items-center gap-2 relative z-10">
+          <div className="flex items-center gap-1.5 relative z-10">
             <InstallButton variant="header" />
             <LanguageToggle compact={true} />
             <button
               onClick={handleFindNearestStop}
               disabled={isLocating}
-              className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-xs cursor-pointer"
+              className="px-2 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-lg flex items-center gap-1 shadow-xs cursor-pointer min-h-[36px]"
+              title={t('find_nearest_stop')}
             >
               <span>{isLocating ? '⏳' : '📍'}</span>
-              <span>{language === 'kn' ? 'ನಿಲ್ದಾಣ' : 'Stop'}</span>
+              <span className="hidden xs:inline">{language === 'kn' ? 'ನಿಲ್ದಾಣ' : 'Stop'}</span>
             </button>
             <button
               onClick={() => navigate('/admin/login')}
-              className="px-2 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              className="p-1.5 sm:px-2 sm:py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors min-h-[36px]"
               title="Operator Login"
             >
               <span>🛡️</span>
-              <span className="hidden xs:inline">{language === 'kn' ? 'ನಿರ್ವಾಹಕ' : 'Operator'}</span>
+              <span className="hidden sm:inline">{language === 'kn' ? 'ನಿರ್ವಾಹಕ' : 'Operator'}</span>
             </button>
           </div>
         </div>
@@ -1438,28 +1443,7 @@ export default function PassengerMap() {
         )}
 
         {/* Mobile Bottom Navigation Bar (< md) */}
-        <div className="md:hidden bg-white/98 backdrop-blur-md border-t border-orange-200 p-2 z-30 flex items-center justify-around text-[11px] font-semibold text-gray-500 shadow-lg">
-          <button className="flex flex-col items-center text-orange-600 font-bold">
-            <span className="text-base">🗺️</span>
-            <span>{t('nav_map')}</span>
-          </button>
-          <button onClick={() => navigate('/routes')} className="flex flex-col items-center hover:text-orange-600">
-            <span className="text-base">🛣️</span>
-            <span>{t('nav_routes')}</span>
-          </button>
-          <button onClick={() => navigate('/book')} className="flex flex-col items-center hover:text-orange-600">
-            <span className="text-base">🎟️</span>
-            <span>{t('nav_book')}</span>
-          </button>
-          <button onClick={() => navigate('/my-booking')} className="flex flex-col items-center hover:text-orange-600">
-            <span className="text-base">🎫</span>
-            <span>{t('nav_my_booking')}</span>
-          </button>
-          <button onClick={() => navigate('/validate')} className="flex flex-col items-center hover:text-orange-600">
-            <span className="text-base">⚡</span>
-            <span>{t('nav_validate')}</span>
-          </button>
-        </div>
+        <BottomNav />
 
         {/* WP-Proximity: Persistent Floating Watching Chip */}
         {watchingState.active && (
