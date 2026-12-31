@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { io } from 'socket.io-client';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 export default function AdminReplayPanel({ token }) {
   const [status, setStatus] = useState({
@@ -47,7 +45,7 @@ export default function AdminReplayPanel({ token }) {
   useEffect(() => {
     let socket;
     try {
-      socket = io(API_BASE);
+      socket = io(SOCKET_URL);
       socket.on('busLocationUpdate', (data) => {
         if (data && data.source === 'replay') {
           setStatus(prev => ({

@@ -5,10 +5,8 @@ import { useLanguage } from '../context/LanguageContext';
 import LanguageToggle from '../components/LanguageToggle';
 import BottomNav from '../components/BottomNav';
 import { MYSURU_VERIFIED_STOPS, enrichRouteWithStops } from '../utils/mysuruTransitData';
+import { API_BASE } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 export default function RouteInfo() {
   const [routes, setRoutes] = useState([]);

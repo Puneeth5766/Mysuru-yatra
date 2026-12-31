@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { API_BASE } from '../config/api';
 
 export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
   const { language, t } = useLanguage();
@@ -11,8 +12,8 @@ export default function ServiceAlertsBanner({ routeId = null, onOpenModal }) {
   const fetchAlerts = async () => {
     try {
       const url = routeId
-        ? `http://localhost:5000/api/public/alerts?routeId=${routeId}`
-        : 'http://localhost:5000/api/public/alerts';
+        ? `${API_BASE}/api/public/alerts?routeId=${routeId}`
+        : `${API_BASE}/api/public/alerts`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();

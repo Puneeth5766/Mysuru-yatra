@@ -23,6 +23,7 @@ import {
   getRouteColor,
   enrichRouteWithStops
 } from '../utils/mysuruTransitData';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -31,9 +32,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 /**
  * Creates custom SVG bus icons with THREE HONEST LABELS:
@@ -437,7 +435,7 @@ export default function PassengerMap() {
     fetchData();
 
     // Socket.IO Connection
-    const socket = io(API_BASE);
+    const socket = io(SOCKET_URL);
     socketRef.current = socket;
 
     socket.on('connect', () => {

@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { MYSURU_VERIFIED_STOPS } from '../utils/mysuruTransitData';
+import { API_BASE } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 export default function StopSearchBar({ onSelectStop, passengerLocation = null, className = '' }) {
   const { language, t, getStopName } = useLanguage();

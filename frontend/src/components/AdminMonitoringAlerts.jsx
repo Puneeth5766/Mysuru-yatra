@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { io } from 'socket.io-client';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 function playAlertChime() {
   try {
@@ -111,7 +109,7 @@ export default function AdminMonitoringAlerts({ token, onLocateBus }) {
   useEffect(() => {
     if (!token) return;
 
-    const socket = io(API_BASE, {
+    const socket = io(SOCKET_URL, {
       auth: { token: `Bearer ${token}` },
       reconnectionAttempts: 10,
       reconnectionDelay: 2000

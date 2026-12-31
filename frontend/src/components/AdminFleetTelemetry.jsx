@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { io } from 'socket.io-client';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 export default function AdminFleetTelemetry({ token }) {
   const [buses, setBuses] = useState([]);
@@ -109,7 +107,7 @@ export default function AdminFleetTelemetry({ token }) {
   useEffect(() => {
     let socket;
     try {
-      socket = io(API_BASE);
+      socket = io(SOCKET_URL);
 
       // 1. Live Bus Location & Telemetry Updates
       socket.on('busLocationUpdate', (data) => {

@@ -15,6 +15,7 @@ import AdminMonitoringAlerts from '../components/AdminMonitoringAlerts';
 import InstallButton from '../components/InstallButton';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../context/LanguageContext';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
 class TabErrorBoundary extends React.Component {
   constructor(props) {
@@ -46,9 +47,6 @@ class TabErrorBoundary extends React.Component {
   }
 }
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -106,7 +104,7 @@ function AdminDashboard() {
 
     fetchCount();
 
-    const socket = io(API_BASE, {
+    const socket = io(SOCKET_URL, {
       auth: { token: `Bearer ${token}` }
     });
 

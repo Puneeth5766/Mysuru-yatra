@@ -3,10 +3,8 @@ import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap, useMapEvents 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { projectPointToPolyline, formatDistanceKm } from '../utils/geoUtils';
+import { API_BASE } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 // Custom Leaflet Icons for Stop Editor
 const createStopIcon = (idx, isTerminus = false) => {

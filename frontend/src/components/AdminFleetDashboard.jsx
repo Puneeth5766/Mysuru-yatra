@@ -2,10 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { io } from 'socket.io-client';
 import QRCode from 'qrcode';
 import { useLanguage } from '../context/LanguageContext';
+import { API_BASE, SOCKET_URL } from '../config/api';
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 export default function AdminFleetDashboard({ token, onSwitchToDrivers, onSwitchToExport }) {
   const { t } = useLanguage();
@@ -77,7 +75,7 @@ export default function AdminFleetDashboard({ token, onSwitchToDrivers, onSwitch
   useEffect(() => {
     let socket;
     try {
-      socket = io(API_BASE);
+      socket = io(SOCKET_URL);
 
       socket.on('busLocationUpdate', (data) => {
         if (!data) return;

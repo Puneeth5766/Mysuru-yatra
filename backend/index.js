@@ -78,8 +78,10 @@ if (NODE_ENV === 'production') {
       }
     }
   }));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
+      return next();
+    }
     res.sendFile(path.join(distPath, 'index.html'));
   });
 }

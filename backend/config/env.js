@@ -40,6 +40,10 @@ const customOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
   : [];
 
+if (process.env.RENDER_EXTERNAL_URL) {
+  customOrigins.push(process.env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, ''));
+}
+
 const ALLOWED_ORIGINS = [...new Set([...defaultAllowedOrigins, ...customOrigins])];
 
 module.exports = {

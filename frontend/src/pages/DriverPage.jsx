@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import InstallButton from '../components/InstallButton';
+import { API_BASE } from '../config/api';
 
 // Dynamic API URL for localhost or mobile phone testing over local network
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:5000'
-  : `http://${window.location.hostname}:5000`;
 
 const PING_INTERVAL_MS = 5000;
 const MAX_QUEUE_SIZE = 300;
